@@ -377,7 +377,7 @@ internal static class EqualizerApoManager
         Process.Start(new ProcessStartInfo(DeviceSelectorPath)
         {
             UseShellExecute = true,
-            Verb = "runas",
+            WorkingDirectory = Path.GetDirectoryName(DeviceSelectorPath) ?? "",
         });
     }
 }
