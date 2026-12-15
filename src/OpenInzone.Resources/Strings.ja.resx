@@ -361,4 +361,25 @@
   <data name="Settings_DeviceUnresponsive" xml:space="preserve">
     <value>ヘッドセットが応答していません。</value>
   </data>
+  <data name="Settings_AutoGameEqHeader" xml:space="preserve">
+    <value>自動ゲーム EQ</value>
+  </data>
+  <data name="Settings_AutoGameEqEnable" xml:space="preserve">
+    <value>ゲーム起動時に Game EQ を自動で切り替える</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetGame" xml:space="preserve">
+    <value>ゲーム中:</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetIdle" xml:space="preserve">
+    <value>デスクトップ:</value>
+  </data>
+  <data name="Settings_AutoGameEqGamesLabel" xml:space="preserve">
+    <value>ゲームのプロセス名（カンマ区切り、.exe 不要）:</value>
+  </data>
+  <data name="Settings_AutoGameEqActive" xml:space="preserve">
+    <value>実行中のゲーム: {0}</value>
+  </data>
+  <data name="Settings_AutoGameEqIdle" xml:space="preserve">
+    <value>ゲーム待機中（イベント駆動・CPU 0%）</value>
+  </data>
 </root>

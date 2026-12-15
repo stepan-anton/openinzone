@@ -151,6 +151,12 @@ public partial class FlyoutWindow : Window
         StyleModeButton(SidetoneButton, on, AmbientBg, AmbientBorder);
     }
 
+    public void RefreshEqControls()
+    {
+        RenderGameEqPreset();
+        RenderChatEqPreset();
+    }
+
     private void RenderGameEqPreset() => RenderEqButton(EqButton, EqChannel.Game, "Game EQ");
 
     private void RenderChatEqPreset() => RenderEqButton(ChatEqButton, EqChannel.Chat, "Chat EQ");

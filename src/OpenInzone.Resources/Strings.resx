@@ -369,4 +369,25 @@ after the `|` - and both occurrences must stay.</comment>
   <data name="Settings_DeviceUnresponsive" xml:space="preserve">
     <value>The headset is not answering.</value>
   </data>
+  <data name="Settings_AutoGameEqHeader" xml:space="preserve">
+    <value>Auto Game EQ</value>
+  </data>
+  <data name="Settings_AutoGameEqEnable" xml:space="preserve">
+    <value>Switch Game EQ automatically when a game starts</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetGame" xml:space="preserve">
+    <value>In-game:</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetIdle" xml:space="preserve">
+    <value>Desktop:</value>
+  </data>
+  <data name="Settings_AutoGameEqGamesLabel" xml:space="preserve">
+    <value>Game process names (comma-separated, without .exe):</value>
+  </data>
+  <data name="Settings_AutoGameEqActive" xml:space="preserve">
+    <value>Active game: {0}</value>
+  </data>
+  <data name="Settings_AutoGameEqIdle" xml:space="preserve">
+    <value>Waiting for game (event-driven, 0% CPU)</value>
+  </data>
 </root>

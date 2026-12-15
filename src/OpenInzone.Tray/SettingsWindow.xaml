@@ -289,6 +289,30 @@
           <Grid x:Name="EqSlidersGrid" Margin="0,14,0,6" Height="185" />
           <TextBlock Foreground="{StaticResource Quiet}" FontSize="11"
                      Text="{x:Static res:Strings.Settings_EqHint}" />
+
+          <Separator Margin="0,14,0,12" Background="{StaticResource Line}" />
+
+          <TextBlock Text="{x:Static res:Strings.Settings_AutoGameEqHeader}" FontSize="13" />
+          <CheckBox x:Name="AutoGameEqBox" Content="{x:Static res:Strings.Settings_AutoGameEqEnable}"
+                    Margin="0,8,0,0" />
+          <StackPanel x:Name="AutoGameEqOptionsPanel" Margin="22,8,0,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{x:Static res:Strings.Settings_AutoGameEqPresetGame}" FontSize="12"
+                         Foreground="{StaticResource Quiet}" VerticalAlignment="Center" />
+              <ComboBox x:Name="AutoGameEqGamePresetBox" Width="95" Height="24" Margin="6,0,14,0" />
+              <TextBlock Text="{x:Static res:Strings.Settings_AutoGameEqPresetIdle}" FontSize="12"
+                         Foreground="{StaticResource Quiet}" VerticalAlignment="Center" />
+              <ComboBox x:Name="AutoGameEqIdlePresetBox" Width="95" Height="24" Margin="6,0,0,0" />
+            </StackPanel>
+            <TextBlock Text="{x:Static res:Strings.Settings_AutoGameEqGamesLabel}" FontSize="11"
+                       Foreground="{StaticResource Quiet}" Margin="0,8,0,4" />
+            <TextBox x:Name="AutoGameEqGamesBox" Background="#252528" Foreground="White"
+                     BorderBrush="{StaticResource Line}" BorderThickness="1" CaretBrush="White"
+                     Padding="6,4" FontSize="11" TextWrapping="Wrap" AcceptsReturn="False"
+                     Height="48" VerticalScrollBarVisibility="Auto" />
+            <TextBlock x:Name="AutoGameEqStatusText" FontSize="11" Foreground="{StaticResource Quiet}"
+                       Margin="0,6,0,0" />
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
     </TabItem>

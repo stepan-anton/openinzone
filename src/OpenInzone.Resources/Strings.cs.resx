@@ -361,4 +361,25 @@
   <data name="Settings_DeviceUnresponsive" xml:space="preserve">
     <value>Sluchátka neodpovídají.</value>
   </data>
+  <data name="Settings_AutoGameEqHeader" xml:space="preserve">
+    <value>Automatický herní EQ</value>
+  </data>
+  <data name="Settings_AutoGameEqEnable" xml:space="preserve">
+    <value>Automaticky přepnout Game EQ po spuštění hry</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetGame" xml:space="preserve">
+    <value>Ve hře:</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetIdle" xml:space="preserve">
+    <value>Plocha:</value>
+  </data>
+  <data name="Settings_AutoGameEqGamesLabel" xml:space="preserve">
+    <value>Názvy procesů her (oddělené čárkou, bez .exe):</value>
+  </data>
+  <data name="Settings_AutoGameEqActive" xml:space="preserve">
+    <value>Aktivní hra: {0}</value>
+  </data>
+  <data name="Settings_AutoGameEqIdle" xml:space="preserve">
+    <value>Čeká na hru (událostní režim, 0 % CPU)</value>
+  </data>
 </root>

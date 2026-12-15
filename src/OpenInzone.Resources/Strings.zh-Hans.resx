@@ -361,4 +361,25 @@
   <data name="Settings_DeviceUnresponsive" xml:space="preserve">
     <value>耳机没有响应。</value>
   </data>
+  <data name="Settings_AutoGameEqHeader" xml:space="preserve">
+    <value>自动游戏 EQ</value>
+  </data>
+  <data name="Settings_AutoGameEqEnable" xml:space="preserve">
+    <value>启动游戏时自动切换 Game EQ</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetGame" xml:space="preserve">
+    <value>游戏中：</value>
+  </data>
+  <data name="Settings_AutoGameEqPresetIdle" xml:space="preserve">
+    <value>桌面：</value>
+  </data>
+  <data name="Settings_AutoGameEqGamesLabel" xml:space="preserve">
+    <value>游戏进程名（逗号分隔，无需 .exe）：</value>
+  </data>
+  <data name="Settings_AutoGameEqActive" xml:space="preserve">
+    <value>当前游戏：{0}</value>
+  </data>
+  <data name="Settings_AutoGameEqIdle" xml:space="preserve">
+    <value>等待游戏（事件驱动，0% CPU）</value>
+  </data>
 </root>

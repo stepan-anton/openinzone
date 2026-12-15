@@ -82,6 +82,7 @@ public partial class SettingsWindow : Window
     private readonly HotkeyConfig _config;
     private readonly HotkeyHost _hotkeys;
     private readonly IpcDeviceSurface _headset;
+    private readonly AutoGameEqWatcher? _autoGameEq;
     private HotkeyRow? _capturing;
 
     /// <summary>
@@ -110,6 +111,7 @@ public partial class SettingsWindow : Window
         new() { Interval = TimeSpan.FromMilliseconds(120) };
     private bool _loadingEq;
     private bool _eqWritePending;
+    private bool _loadingAutoGameEq;
 
     // NoUpdate until an on-demand check finds one; that transition is what turns the button from
     // Settings_CheckNow into Settings_UpdateButtonInstall and tells a second click to install
@@ -124,11 +126,15 @@ public partial class SettingsWindow : Window
     public event EventHandler<IReadOnlyList<string>>? Rejected;
 
     public SettingsWindow(HotkeyConfig config, HotkeyHost hotkeys, IpcDeviceSurface headset)
+        : this(config, hotkeys, headset, null) { }
+
+    internal SettingsWindow(HotkeyConfig config, HotkeyHost hotkeys, IpcDeviceSurface headset, AutoGameEqWatcher? autoGameEq)
     {
         InitializeComponent();
         _config = config;
         _hotkeys = hotkeys;
         _headset = headset;
+        _autoGameEq = autoGameEq;
         _rows = HotkeyCommand.All
             .Select(c => new HotkeyRow(c, config.Bindings.GetValueOrDefault(c.Id, c.DefaultCombo)))
             .ToList();
@@ -399,6 +405,7 @@ public partial class SettingsWindow : Window
         EndCapture();
         FlushSettingWrites();
         FlushEqWrite();
+        SaveAutoGameEqFromUi();
         _headset.SettingsReceived -= OnSettingsReceived;
         _headset.StateChanged -= OnHeadsetStateChanged;
         base.OnClosed(e);
@@ -780,6 +787,90 @@ public partial class SettingsWindow : Window
 
         RefreshApoHealth();
         LoadEqChannelUi();
+        WireAutoGameEqTab();
+    }
+
+    private void WireAutoGameEqTab()
+    {
+        if (_autoGameEq is null)
+        {
+            AutoGameEqBox.IsEnabled = false;
+            AutoGameEqOptionsPanel.IsEnabled = false;
+            return;
+        }
+
+        _loadingAutoGameEq = true;
+        try
+        {
+            var cfg = _autoGameEq.CurrentConfig;
+            AutoGameEqBox.IsChecked = cfg.Enabled;
+            AutoGameEqOptionsPanel.IsEnabled = cfg.Enabled;
+
+            var presets = EqualizerApoManager.GetPresets(EqChannel.Game, includeCustom: true);
+            AutoGameEqGamePresetBox.Items.Clear();
+            AutoGameEqIdlePresetBox.Items.Clear();
+            foreach (var p in presets)
+            {
+                AutoGameEqGamePresetBox.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = p.Name, Tag = p.Name });
+                AutoGameEqIdlePresetBox.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = p.Name, Tag = p.Name });
+            }
+
+            SelectComboTag(AutoGameEqGamePresetBox, cfg.GamePreset);
+            SelectComboTag(AutoGameEqIdlePresetBox, cfg.IdlePreset);
+            AutoGameEqGamesBox.Text = AutoGameEqWatcher.FormatGameList(cfg.Games);
+        }
+        finally
+        {
+            _loadingAutoGameEq = false;
+        }
+
+        AutoGameEqBox.Checked += (_, _) => { AutoGameEqOptionsPanel.IsEnabled = true; SaveAutoGameEqFromUi(); };
+        AutoGameEqBox.Unchecked += (_, _) => { AutoGameEqOptionsPanel.IsEnabled = false; SaveAutoGameEqFromUi(); };
+        AutoGameEqGamePresetBox.SelectionChanged += (_, _) => SaveAutoGameEqFromUi();
+        AutoGameEqIdlePresetBox.SelectionChanged += (_, _) => SaveAutoGameEqFromUi();
+        AutoGameEqGamesBox.LostFocus += (_, _) => SaveAutoGameEqFromUi();
+        AutoGameEqGamesBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) SaveAutoGameEqFromUi();
+        };
+
+        RefreshAutoGameEqState();
+    }
+
+    private static void SelectComboTag(System.Windows.Controls.ComboBox box, string tag)
+    {
+        box.SelectedItem = box.Items.OfType<System.Windows.Controls.ComboBoxItem>()
+            .FirstOrDefault(x => string.Equals((string?)x.Tag, tag, StringComparison.OrdinalIgnoreCase))
+            ?? (box.Items.Count > 0 ? box.Items[0] : null);
+    }
+
+    private void SaveAutoGameEqFromUi()
+    {
+        if (_loadingAutoGameEq || _autoGameEq is null) return;
+
+        string gamePreset = (AutoGameEqGamePresetBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string ?? "FPS1";
+        string idlePreset = (AutoGameEqIdlePresetBox.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag as string ?? "Flat";
+
+        var updated = new AutoGameEqConfig
+        {
+            Enabled = AutoGameEqBox.IsChecked == true,
+            GamePreset = gamePreset,
+            IdlePreset = idlePreset,
+            Games = AutoGameEqWatcher.ParseGameList(AutoGameEqGamesBox.Text),
+        };
+        _autoGameEq.UpdateConfig(updated);
+        RefreshAutoGameEqState();
+    }
+
+    public void RefreshAutoGameEqState()
+    {
+        if (_autoGameEq is null) return;
+        string? active = _autoGameEq.ActiveGameName;
+        AutoGameEqStatusText.Text = active is not null
+            ? string.Format(Strings.Settings_AutoGameEqActive, active)
+            : Strings.Settings_AutoGameEqIdle;
+        if (SelectedEqChannel == EqChannel.Game && !_eqWritePending)
+            LoadEqChannelUi();
     }
 
     private void RefreshApoHealth()

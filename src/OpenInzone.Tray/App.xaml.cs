@@ -18,6 +18,7 @@ public partial class App : System.Windows.Application
     private FlyoutWindow? _flyout;
     private HotkeyHost? _hotkeys;
     private HotkeyConfig _config = HotkeyConfig.Default();
+    private AutoGameEqWatcher? _autoGameEq;
     private SettingsWindow? _settings;
     private System.Windows.Threading.DispatcherTimer? _scoopWatch;
 
@@ -97,6 +98,13 @@ public partial class App : System.Windows.Application
         _hotkeys = new HotkeyHost(_headset);
         SurfaceRejected(_hotkeys.Apply(_config));
 
+        _autoGameEq = new AutoGameEqWatcher(Dispatcher);
+        _autoGameEq.ActiveGameChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            _flyout?.RefreshEqControls();
+            _settings?.RefreshAutoGameEqState();
+        });
+
         if (_config.CheckForUpdatesAtStartup) _ = CheckForUpdatesAtStartupAsync();
 
         _tray.SettingsRequested += (_, _) => Dispatcher.Invoke(() => OpenSettings());
@@ -157,7 +165,7 @@ public partial class App : System.Windows.Application
         // The window applies as it goes and holds the hotkeys off only while it is waiting for
         // a key, so there is nothing to suspend or resume around its lifetime any more - and
         // nothing to do when it closes, because everything it was asked to do is already done.
-        _settings = new SettingsWindow(_config, _hotkeys, _headset);
+        _settings = new SettingsWindow(_config, _hotkeys, _headset, _autoGameEq);
         _settings.Rejected += (_, rejected) => SurfaceRejected(rejected);
         _settings.RestartRequested += (_, _) =>
         {
@@ -199,6 +207,8 @@ public partial class App : System.Windows.Application
         // deterministic instead of a timing bet. This ordering constraint is layered on top
         // of the one above: the window must close before either resource is released, and
         // both must be released before the replacement process starts.
+        _autoGameEq?.Dispose();
+        _autoGameEq = null;
         _hotkeys?.Dispose();
         _hotkeys = null;
         _instance?.Dispose();
@@ -347,6 +357,8 @@ public partial class App : System.Windows.Application
         // this method is about to dispose.
         _stopping.Cancel();
         _flyout?.Close();
+        _autoGameEq?.Dispose();
+        _autoGameEq = null;
         _hotkeys?.Dispose();
         // Before the tray icon: closing the channel reports a last state into the icon, and
         // taking the icon away first would leave that report with nowhere to land while the UI
