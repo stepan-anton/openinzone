@@ -133,6 +133,7 @@
                cannot read needs to find their language without knowing its English name first.
                These are not resources for the same reason - they must not change with the UI. -->
           <ComboBoxItem Content="English" Tag="en" />
+          <ComboBoxItem Content="Čeština" Tag="cs" />
           <ComboBoxItem Content="日本語" Tag="ja" />
           <ComboBoxItem Content="简体中文" Tag="zh-Hans" />
         </ComboBox>

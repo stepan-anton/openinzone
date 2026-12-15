@@ -18,7 +18,8 @@ public readonly record struct DeviceState(
     MicVolume Mic,
     int MicLevel,
     bool MicLevelAvailable,
-    BatteryInfo Battery)
+    BatteryInfo Battery,
+    bool? MicAttached = null)
 {
     /// <summary>
     /// A default <see cref="BatteryInfo"/> is all zeroes, which reads back as a genuine nought per
@@ -40,6 +41,7 @@ public readonly record struct DeviceState(
         EventId.HeadphoneVolume when param.Length >= 3 => this with { Volume = HeadphoneVolume.Parse(param) },
         EventId.MicVolume when param.Length >= 3 => this with { Mic = MicVolume.Parse(param) },
         EventId.BatteryInfo when param.Length >= 2 => this with { Battery = BatteryInfo.Parse(param) },
+        EventId.MicAttachedStatus when param.Length >= 1 => this with { MicAttached = param[0] != 0 },
         _ => this,
     };
 }

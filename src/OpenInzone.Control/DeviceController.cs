@@ -434,6 +434,8 @@ public sealed class DeviceController : IDeviceActions, IDisposable
     private void Announce(IpcSnapshot.DeviceReading reading, long readGeneration)
     {
         Capabilities = reading.Capabilities;
+        if (reading.MicAttached is not null)
+            Mutate(state => state with { MicAttached = reading.MicAttached });
         try { CapabilitiesRead?.Invoke(this, reading.Capabilities); }
         catch { /* a misbehaving subscriber must not kill the worker */ }
 

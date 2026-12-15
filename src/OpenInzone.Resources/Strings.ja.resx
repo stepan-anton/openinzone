@@ -46,6 +46,18 @@
   <data name="Tray_NotConnected" xml:space="preserve">
     <value>OpenInzone - 未接続</value>
   </data>
+  <data name="Flyout_MicDetached" xml:space="preserve">
+    <value>未装着</value>
+  </data>
+  <data name="Tray_LowBatteryTitle" xml:space="preserve">
+    <value>バッテリー残量低下</value>
+  </data>
+  <data name="Tray_LowBatteryBody" xml:space="preserve">
+    <value>{0} のバッテリー残量は {1}% です。</value>
+  </data>
+  <data name="Tray_Sidetone" xml:space="preserve">
+    <value>サイドトーン</value>
+  </data>
   <data name="App_CannotConnectTitle" xml:space="preserve">
     <value>ヘッドセットに接続できません</value>
   </data>

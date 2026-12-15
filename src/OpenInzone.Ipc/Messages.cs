@@ -215,7 +215,8 @@ public sealed record DeviceSnapshot(
     [property: JsonPropertyName("micMuted")] bool MicMuted,
     [property: JsonPropertyName("micLevel")] int MicLevel,
     [property: JsonPropertyName("micLevelAvailable")] bool MicLevelAvailable,
-    [property: JsonPropertyName("battery")] BatterySnapshot Battery)
+    [property: JsonPropertyName("battery")] BatterySnapshot Battery,
+    [property: JsonPropertyName("micAttached")] bool? MicAttached = null)
 {
     /// <summary>What a client shows before the tray has said anything.</summary>
     public static DeviceSnapshot Disconnected { get; } =

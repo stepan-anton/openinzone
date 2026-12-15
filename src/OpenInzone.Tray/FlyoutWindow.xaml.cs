@@ -17,10 +17,23 @@ namespace OpenInzone.Tray;
 public partial class FlyoutWindow : Window
 {
     private const string AmbientModeSettingId = "ambient-mode";
+    private const string SidetoneSettingId = "sidetone";
     private const int AmbientModeOff = 0;
     private const int AmbientModeNoiseCancelling = 1;
     private const int AmbientModeAmbientSound = 2;
     private const string MicRnnoiseConfigPath = @"C:\Program Files\EqualizerAPO\config\mic_rnnoise.txt";
+    private const string GameEqConfigPath = @"C:\Program Files\EqualizerAPO\config\game_eq.txt";
+
+    private sealed record EqPreset(string Name, double PreampDb, string? GraphicEq);
+
+    private static readonly EqPreset[] EqPresets =
+    [
+        new("Flat", 0, null),
+        // Exact Sony INZONE H9 II FPS1 curve from INZONE Hub APO profile
+        new("FPS1", -3.0, "31.5 -6; 63 -2; 125 2; 250 3; 500 2; 1000 0; 2000 2; 4000 3; 8000 1; 16000 -2"),
+        new("Bass", -5.0, "31.5 5; 63 5; 125 3; 250 1; 500 0; 1000 0; 2000 1; 4000 2; 8000 2; 16000 2"),
+        new("Music", -3.0, "31.5 3; 63 3; 125 1; 250 0; 500 -1; 1000 0; 2000 1; 4000 2; 8000 3; 16000 2"),
+    ];
 
     private static readonly SolidColorBrush IdleBg = Freeze(0x2B, 0x2E, 0x33);
     private static readonly SolidColorBrush IdleBorder = Freeze(0x3A, 0x3D, 0x42);
@@ -32,9 +45,13 @@ public partial class FlyoutWindow : Window
     private static readonly SolidColorBrush AmbientBorder = Freeze(0x38, 0xBD, 0xF8);
     private static readonly SolidColorBrush OffBg = Freeze(0x45, 0x49, 0x50);
     private static readonly SolidColorBrush OffBorder = Freeze(0x6B, 0x72, 0x80);
+    private static readonly SolidColorBrush EqBg = Freeze(0x58, 0x1C, 0x87);
+    private static readonly SolidColorBrush EqBorder = Freeze(0xA8, 0x55, 0xF7);
 
     private readonly IpcDeviceSurface _headset;
     private int? _ambientMode;
+    private int? _sidetone;
+    private int _lastNonZeroSidetone = 3;
     private bool _pinned;
     private bool _dragging;
 
@@ -50,11 +67,13 @@ public partial class FlyoutWindow : Window
     /// <summary>Set while the state is being copied into the controls, so echoes are not written back.</summary>
     private bool _updating;
 
-    public FlyoutWindow(IpcDeviceSurface headset, int? initialAmbientMode = null)
+    public FlyoutWindow(IpcDeviceSurface headset, int? initialAmbientMode = null, int? initialSidetone = null)
     {
         InitializeComponent();
         _headset = headset;
         _ambientMode = initialAmbientMode;
+        _sidetone = initialSidetone;
+        if (initialSidetone is > 0) _lastNonZeroSidetone = initialSidetone.Value;
 
         _writeTimer.Tick += (_, _) => Flush();
 
@@ -67,6 +86,8 @@ public partial class FlyoutWindow : Window
         AmbientButton.Click += (_, _) => SetAmbientMode(AmbientModeAmbientSound);
         AmbientOffButton.Click += (_, _) => SetAmbientMode(AmbientModeOff);
         PinButton.Click += (_, _) => TogglePin();
+        EqButton.Click += (_, _) => CycleEqPreset();
+        SidetoneButton.Click += (_, _) => ToggleSidetone();
         MicNrButton.Click += (_, _) => ToggleMicNoiseSuppression();
 
         _headset.StateChanged += OnStateChanged;
@@ -80,7 +101,9 @@ public partial class FlyoutWindow : Window
         ShowWhatTheModelHas();
         Render(_headset.State);
         RenderAmbientMode();
+        RenderSidetone();
         RenderPinState();
+        RenderEqPreset();
         RenderMicNoiseSuppression();
     }
 
@@ -146,11 +169,112 @@ public partial class FlyoutWindow : Window
         }
     }
 
+    private void ToggleSidetone()
+    {
+        if (!_headset.State.Connected) return;
+        int next = _sidetone > 0 ? 0 : _lastNonZeroSidetone;
+        _sidetone = next;
+        RenderSidetone();
+        _headset.SetSetting(SidetoneSettingId, next);
+    }
+
+    private void RenderSidetone()
+    {
+        bool show = _headset.State.Connected && _sidetone.HasValue;
+        SidetoneButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        UpdateQuickRowVisibility();
+        if (!show) return;
+
+        bool on = _sidetone > 0;
+        SidetoneButton.Content = on ? $"ST: {_sidetone}" : "ST: Off";
+        StyleModeButton(SidetoneButton, on, AmbientBg, AmbientBorder);
+    }
+
+    private void CycleEqPreset()
+    {
+        try
+        {
+            if (!File.Exists(GameEqConfigPath)) return;
+            int current = ReadCurrentEqIndex();
+            int next = (current + 1) % EqPresets.Length;
+            WriteEqPreset(EqPresets[next]);
+            RenderEqPreset();
+        }
+        catch
+        {
+            // Ignore transient Equalizer APO lock.
+        }
+    }
+
+    private void RenderEqPreset()
+    {
+        if (!File.Exists(GameEqConfigPath))
+        {
+            EqButton.Visibility = Visibility.Collapsed;
+            UpdateQuickRowVisibility();
+            return;
+        }
+
+        int index = ReadCurrentEqIndex();
+        var preset = EqPresets[index];
+        EqButton.Visibility = Visibility.Visible;
+        EqButton.Content = $"EQ: {preset.Name}";
+        StyleModeButton(EqButton, index > 0, EqBg, EqBorder);
+        UpdateQuickRowVisibility();
+    }
+
+    private static int ReadCurrentEqIndex()
+    {
+        try
+        {
+            foreach (string line in File.ReadLines(GameEqConfigPath))
+            {
+                string trimmed = line.Trim();
+                if (trimmed.StartsWith("# EQ:", StringComparison.OrdinalIgnoreCase))
+                {
+                    string name = trimmed[5..].Trim();
+                    for (int i = 0; i < EqPresets.Length; i++)
+                        if (string.Equals(EqPresets[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                            return i;
+                }
+            }
+        }
+        catch { /* fall back to Flat */ }
+        return 0;
+    }
+
+    private static void WriteEqPreset(EqPreset preset)
+    {
+        var lines = new List<string>
+        {
+            "# Managed by OpenInzone EQ preset toggle",
+            $"# EQ: {preset.Name}",
+            "Stage: post-mix",
+            "Device: INZONE H9 II - Game",
+        };
+        if (preset.GraphicEq is not null)
+        {
+            lines.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "Preamp: {0:0.#} dB", preset.PreampDb));
+            lines.Add($"GraphicEQ: {preset.GraphicEq}");
+        }
+        File.WriteAllLines(GameEqConfigPath, lines);
+    }
+
+    private void UpdateQuickRowVisibility()
+    {
+        bool any = EqButton.Visibility == Visibility.Visible
+                   || SidetoneButton.Visibility == Visibility.Visible
+                   || MicNrButton.Visibility == Visibility.Visible;
+        QuickRow.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void RenderMicNoiseSuppression()
     {
         if (!File.Exists(MicRnnoiseConfigPath))
         {
             MicNrButton.Visibility = Visibility.Collapsed;
+            UpdateQuickRowVisibility();
             return;
         }
 
@@ -161,6 +285,7 @@ public partial class FlyoutWindow : Window
         MicNrButton.Visibility = Visibility.Visible;
         MicNrButton.Content = enabled ? "Mic NR: ON" : "Mic NR: OFF";
         StyleModeButton(MicNrButton, enabled, AncBg, AncBorder);
+        UpdateQuickRowVisibility();
     }
 
     private static bool IsMicNrEnabled(string[] lines)
@@ -191,20 +316,26 @@ public partial class FlyoutWindow : Window
 
     private void OnSettingsReceived(object? sender, IReadOnlyList<SettingValue> settings)
     {
-        int? next = null;
+        int? nextMode = null;
+        int? nextSidetone = null;
         for (int i = 0; i < settings.Count; i++)
         {
-            if (settings[i].Id == AmbientModeSettingId)
-            {
-                next = settings[i].Value;
-                break;
-            }
+            if (settings[i].Id == AmbientModeSettingId) nextMode = settings[i].Value;
+            else if (settings[i].Id == SidetoneSettingId) nextSidetone = settings[i].Value;
         }
         Dispatcher.BeginInvoke(() =>
         {
-            if (_ambientMode == next) return;
-            _ambientMode = next;
-            RenderAmbientMode();
+            if (nextSidetone is > 0) _lastNonZeroSidetone = nextSidetone.Value;
+            if (_ambientMode != nextMode)
+            {
+                _ambientMode = nextMode;
+                RenderAmbientMode();
+            }
+            if (_sidetone != nextSidetone)
+            {
+                _sidetone = nextSidetone;
+                RenderSidetone();
+            }
         });
     }
 
@@ -272,20 +403,26 @@ public partial class FlyoutWindow : Window
 
             // The level is the Windows capture endpoint; the mute flag is on the headset. Only the
             // slider goes away when Windows exposes no endpoint.
+            bool micDetached = state.Connected && state.MicAttached == false;
             MicRow.IsEnabled = state.Connected;
-            MicSlider.IsEnabled = state.MicLevelAvailable;
+            MicSlider.IsEnabled = state.MicLevelAvailable && !micDetached;
             MicSlider.Value = state.MicLevel;
-            MicText.Text = SnapshotText.MicLevel(state);
-            MicMutedSlash.Visibility = state.MicMuted ? Visibility.Visible : Visibility.Collapsed;
-            MicSlider.Opacity = state.MicMuted ? 0.4 : 1.0;
+            MicText.Text = micDetached ? Strings.Flyout_MicDetached : SnapshotText.MicLevel(state);
+            MicMutedSlash.Visibility = (state.MicMuted || micDetached) ? Visibility.Visible : Visibility.Collapsed;
+            MicSlider.Opacity = (state.MicMuted || micDetached) ? 0.4 : 1.0;
 
             BalanceRow.IsEnabled = state.Connected;
             BalanceSlider.Value = state.Balance;
             BalanceText.Text = FormatCompactBalance(state);
 
             BatteryText.Text = SnapshotText.Battery(state);
-            if (!state.Connected) _ambientMode = null;
+            if (!state.Connected)
+            {
+                _ambientMode = null;
+                _sidetone = null;
+            }
             RenderAmbientMode();
+            RenderSidetone();
         }
         finally
         {
@@ -325,9 +462,11 @@ public partial class FlyoutWindow : Window
     public void ShowNearTray()
     {
         _headset.Refresh();
-        if (!_ambientMode.HasValue) _headset.RequestSettings();
+        if (!_ambientMode.HasValue || !_sidetone.HasValue) _headset.RequestSettings();
+        RenderEqPreset();
         RenderMicNoiseSuppression();
         RenderAmbientMode();
+        RenderSidetone();
         Show();
         // The height is only known once the layout has run.
         UpdateLayout();

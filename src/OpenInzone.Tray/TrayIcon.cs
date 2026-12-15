@@ -19,6 +19,7 @@ namespace OpenInzone.Tray;
 public sealed class TrayIcon : IDisposable
 {
     private const string AmbientModeSettingId = "ambient-mode";
+    private const string SidetoneSettingId = "sidetone";
     private const int AmbientModeOff = 0;
     private const int AmbientModeNoiseCancelling = 1;
     private const int AmbientModeAmbientSound = 2;
@@ -30,18 +31,25 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _ancItem;
     private readonly ToolStripMenuItem _ambientItem;
     private readonly ToolStripMenuItem _offItem;
+    private readonly ToolStripMenuItem _sidetoneItem;
 
     private DeviceSnapshot _lastState = DeviceSnapshot.Disconnected;
     private int? _ambientMode;
+    private int? _sidetone;
+    private int _lastNonZeroSidetone = 3;
+    private bool _warnedBattery20;
+    private bool _warnedBattery10;
     private bool _disposed;
     private Action? _balloonAction;
 
     public int? CurrentAmbientMode => _ambientMode;
+    public int? CurrentSidetone => _sidetone;
 
     public event EventHandler? LeftClicked;
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
     public event EventHandler<int>? AmbientModeRequested;
+    public event EventHandler<int>? SidetoneRequested;
 
     public TrayIcon()
     {
@@ -55,11 +63,18 @@ public sealed class TrayIcon : IDisposable
             (_, _) => AmbientModeRequested?.Invoke(this, AmbientModeAmbientSound)) { Enabled = false };
         _offItem = new ToolStripMenuItem(Strings.Settings_AmbientOff, null,
             (_, _) => AmbientModeRequested?.Invoke(this, AmbientModeOff)) { Enabled = false };
+        _sidetoneItem = new ToolStripMenuItem(Strings.Tray_Sidetone, null, (_, _) =>
+        {
+            int next = _sidetone > 0 ? 0 : _lastNonZeroSidetone;
+            SidetoneRequested?.Invoke(this, next);
+        }) { Enabled = false };
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(_ancItem);
         menu.Items.Add(_ambientItem);
         menu.Items.Add(_offItem);
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(_sidetoneItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Strings.Tray_Settings, null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add(Strings.Tray_Help, null, (_, _) => ProjectLinks.Open(ProjectLinks.Repository));
@@ -137,9 +152,48 @@ public sealed class TrayIcon : IDisposable
         if (_disposed) return;
 
         _lastState = state;
-        if (!state.Connected) _ambientMode = null;
+        if (!state.Connected)
+        {
+            _ambientMode = null;
+            _sidetone = null;
+        }
+        else
+        {
+            CheckLowBattery(state);
+        }
 
         RefreshIconAndTooltip();
+    }
+
+    private void CheckLowBattery(DeviceSnapshot state)
+    {
+        int? level = MinBatteryPercent(state.Battery);
+        if (level is not int percent || percent <= 0) return;
+
+        if (percent >= 25) _warnedBattery20 = false;
+        if (percent >= 15) _warnedBattery10 = false;
+
+        if (percent <= 10 && !_warnedBattery10)
+        {
+            _warnedBattery10 = true;
+            _warnedBattery20 = true;
+            Show(Strings.Tray_LowBatteryTitle,
+                string.Format(Strings.Tray_LowBatteryBody, state.Model, percent),
+                ToolTipIcon.Warning, null);
+        }
+        else if (percent <= 20 && !_warnedBattery20)
+        {
+            _warnedBattery20 = true;
+            Show(Strings.Tray_LowBatteryTitle,
+                string.Format(Strings.Tray_LowBatteryBody, state.Model, percent),
+                ToolTipIcon.Info, null);
+        }
+    }
+
+    private static int? MinBatteryPercent(BatterySnapshot battery)
+    {
+        if (battery.Left is int l && battery.Right is int r) return Math.Min(l, r);
+        return battery.Left ?? battery.Right;
     }
 
     /// <summary>Updates the tray icon badge and quick-switch menu from headset settings.</summary>
@@ -148,17 +202,18 @@ public sealed class TrayIcon : IDisposable
         if (_disposed) return;
 
         int? nextMode = null;
+        int? nextSidetone = null;
         for (int i = 0; i < settings.Count; i++)
         {
-            if (settings[i].Id == AmbientModeSettingId)
-            {
-                nextMode = settings[i].Value;
-                break;
-            }
+            if (settings[i].Id == AmbientModeSettingId) nextMode = settings[i].Value;
+            else if (settings[i].Id == SidetoneSettingId) nextSidetone = settings[i].Value;
         }
 
-        if (_ambientMode == nextMode) return;
+        if (nextSidetone is > 0) _lastNonZeroSidetone = nextSidetone.Value;
+        if (_ambientMode == nextMode && _sidetone == nextSidetone) return;
+
         _ambientMode = nextMode;
+        _sidetone = nextSidetone;
         RefreshIconAndTooltip();
     }
 
@@ -183,6 +238,13 @@ public sealed class TrayIcon : IDisposable
         _ancItem.Checked = canSwitch && _ambientMode == AmbientModeNoiseCancelling;
         _ambientItem.Checked = canSwitch && _ambientMode == AmbientModeAmbientSound;
         _offItem.Checked = canSwitch && _ambientMode == AmbientModeOff;
+
+        bool canSidetone = _lastState.Connected && _sidetone.HasValue;
+        _sidetoneItem.Enabled = canSidetone;
+        _sidetoneItem.Checked = canSidetone && _sidetone > 0;
+        _sidetoneItem.Text = canSidetone && _sidetone > 0
+            ? $"{Strings.Tray_Sidetone} ({_sidetone})"
+            : Strings.Tray_Sidetone;
 
         // NotifyIcon.Text throws above 63 characters.
         string text;

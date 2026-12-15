@@ -52,7 +52,7 @@ public class ResourceCompletenessTests
 
         Assert.NotEmpty(english);
 
-        foreach (string culture in (string[])["ja", "zh-Hans"])
+        foreach (string culture in (string[])["cs", "ja", "zh-Hans"])
         {
             string[] translated = KeysIn(Path.Combine(directory, $"Strings.{culture}.resx"));
 
@@ -66,7 +66,7 @@ public class ResourceCompletenessTests
     {
         string directory = Path.Combine(Repository(), relativeDirectory);
 
-        foreach (string culture in (string[])["ja", "zh-Hans"])
+        foreach (string culture in (string[])["cs", "ja", "zh-Hans"])
         {
             var document = XDocument.Load(Path.Combine(directory, $"Strings.{culture}.resx"));
 
@@ -116,7 +116,7 @@ public class ResourceCompletenessTests
         var english = XDocument.Load(Path.Combine(directory, "Strings.resx")).Root!.Elements("data")
             .ToDictionary(d => (string)d.Attribute("name")!, d => (string)d.Element("value")!);
 
-        foreach (string culture in (string[])["ja", "zh-Hans"])
+        foreach (string culture in (string[])["cs", "ja", "zh-Hans"])
         {
             var document = XDocument.Load(Path.Combine(directory, $"Strings.{culture}.resx"));
 

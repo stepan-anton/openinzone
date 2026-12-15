@@ -80,7 +80,7 @@ public class UiLanguageTests : IDisposable
     [Fact]
     public void Every_supported_tag_normalises_to_itself()
     {
-        Assert.Equal(["en", "ja", "zh-Hans"], UiLanguage.Supported);
+        Assert.Equal(["en", "cs", "ja", "zh-Hans"], UiLanguage.Supported);
         Assert.All(UiLanguage.Supported, tag => Assert.Equal(tag, UiLanguage.Normalise(tag)));
     }
 

@@ -46,6 +46,18 @@
   <data name="Tray_NotConnected" xml:space="preserve">
     <value>OpenInzone - 未连接</value>
   </data>
+  <data name="Flyout_MicDetached" xml:space="preserve">
+    <value>未插麦</value>
+  </data>
+  <data name="Tray_LowBatteryTitle" xml:space="preserve">
+    <value>电量低</value>
+  </data>
+  <data name="Tray_LowBatteryBody" xml:space="preserve">
+    <value>{0} 剩余电量 {1}%。</value>
+  </data>
+  <data name="Tray_Sidetone" xml:space="preserve">
+    <value>侧音</value>
+  </data>
   <data name="App_CannotConnectTitle" xml:space="preserve">
     <value>无法连接耳机</value>
   </data>

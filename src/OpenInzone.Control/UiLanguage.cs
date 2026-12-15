@@ -23,7 +23,7 @@ public static class UiLanguage
 
     public const string Fallback = "en";
 
-    public static IReadOnlyList<string> Supported { get; } = ["en", "ja", "zh-Hans"];
+    public static IReadOnlyList<string> Supported { get; } = ["en", "cs", "ja", "zh-Hans"];
 
     /// <summary>
     /// The supported tag this text names, or null if it names none. Case-insensitive and

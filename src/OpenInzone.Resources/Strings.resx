@@ -46,6 +46,18 @@
   <data name="Tray_NotConnected" xml:space="preserve">
     <value>OpenInzone - Not connected</value>
   </data>
+  <data name="Flyout_MicDetached" xml:space="preserve">
+    <value>Detached</value>
+  </data>
+  <data name="Tray_LowBatteryTitle" xml:space="preserve">
+    <value>Low battery</value>
+  </data>
+  <data name="Tray_LowBatteryBody" xml:space="preserve">
+    <value>{0} battery is at {1}%.</value>
+  </data>
+  <data name="Tray_Sidetone" xml:space="preserve">
+    <value>Sidetone</value>
+  </data>
   <data name="App_CannotConnectTitle" xml:space="preserve">
     <value>Cannot reach the headset</value>
   </data>

@@ -34,7 +34,8 @@ public static class IpcSnapshot
             Left: state.Battery.Left.Percent,
             Right: state.Battery.Right.Percent,
             Case: state.Battery.Case.Percent,
-            HasSeparateBuds: state.Battery.HasSeparateBuds));
+            HasSeparateBuds: state.Battery.HasSeparateBuds),
+        MicAttached: state.MicAttached);
 
     /// <summary>
     /// The device's own answers, unparsed, for a client that speaks the protocol.
@@ -62,7 +63,7 @@ public static class IpcSnapshot
     /// What one connection to a headset says: the settings it carries, and what it has at all.
     /// </summary>
     public sealed record DeviceReading(
-        IReadOnlyList<SettingValue> Settings, DeviceCapabilities Capabilities);
+        IReadOnlyList<SettingValue> Settings, DeviceCapabilities Capabilities, bool? MicAttached = null);
 
     /// <summary>
     /// Panel features and the id whose slot in the map answers for them.
@@ -129,7 +130,11 @@ public static class IpcSnapshot
         // question for Windows rather than for the map.
         features.AddRange(Features(map, device.Microphone is not null, device.Model.AcceptsMicMute));
 
-        return new DeviceReading(settings, new DeviceCapabilities(features));
+        bool? micAttached = map.Present(EventId.MicAttachedStatus) == true && map.Slot(EventId.MicAttachedStatus) is { Length: >= 1 } micSlot
+            ? micSlot[0] != 0
+            : null;
+
+        return new DeviceReading(settings, new DeviceCapabilities(features), micAttached);
     }
 
     /// <summary>

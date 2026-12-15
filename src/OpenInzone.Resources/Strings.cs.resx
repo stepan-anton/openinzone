@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Flyout_NotConnected" xml:space="preserve">
+    <value>Nepřipojeno</value>
+  </data>
+  <data name="Flyout_Volume" xml:space="preserve">
+    <value>Hlasitost</value>
+  </data>
+  <data name="Flyout_MicMute" xml:space="preserve">
+    <value>Ztlumit mikrofon</value>
+  </data>
+  <data name="Flyout_Game" xml:space="preserve">
+    <value>Hra</value>
+  </data>
+  <data name="Flyout_Chat" xml:space="preserve">
+    <value>Chat</value>
+  </data>
+  <data name="Tray_Settings" xml:space="preserve">
+    <value>Nastavení</value>
+  </data>
+  <data name="Tray_Help" xml:space="preserve">
+    <value>Nápověda</value>
+  </data>
+  <data name="Tray_Exit" xml:space="preserve">
+    <value>Ukončit</value>
+  </data>
+  <data name="Tray_TooltipVolume" xml:space="preserve">
+    <value>Hlasitost</value>
+  </data>
+  <data name="Tray_TooltipBattery" xml:space="preserve">
+    <value>Baterie</value>
+  </data>
+  <data name="Tray_NotConnected" xml:space="preserve">
+    <value>OpenInzone - Nepřipojeno</value>
+  </data>
+  <data name="Flyout_MicDetached" xml:space="preserve">
+    <value>Odpojený</value>
+  </data>
+  <data name="Tray_LowBatteryTitle" xml:space="preserve">
+    <value>Slabá baterie</value>
+  </data>
+  <data name="Tray_LowBatteryBody" xml:space="preserve">
+    <value>{0} má baterii na {1} %.</value>
+  </data>
+  <data name="Tray_Sidetone" xml:space="preserve">
+    <value>Příposlech (Sidetone)</value>
+  </data>
+  <data name="App_CannotConnectTitle" xml:space="preserve">
+    <value>Sluchátka nejsou dostupná</value>
+  </data>
+  <data name="App_ConfigUnreadableTitle" xml:space="preserve">
+    <value>Konfiguraci se nepodařilo načíst</value>
+  </data>
+  <data name="App_ConfigUnreadableBody" xml:space="preserve">
+    <value>Spuštěno s výchozími zkratkami. Opravte {0}: {1}</value>
+  </data>
+  <data name="App_UpdateAvailableTitle" xml:space="preserve">
+    <value>Je dostupná aktualizace</value>
+  </data>
+  <data name="App_UpdateAvailableBody" xml:space="preserve">
+    <value>Je dostupná verze {0}. Nainstalovat ji můžete v Nastavení.</value>
+  </data>
+  <data name="App_ErrorTitle" xml:space="preserve">
+    <value>Něco se pokazilo</value>
+  </data>
+  <data name="App_HotkeyFailedTitle" xml:space="preserve">
+    <value>Zkratky se nepodařilo zaregistrovat</value>
+  </data>
+  <data name="App_HotkeyFailedBody" xml:space="preserve">
+    <value>Tyto zkratky už používá jiná aplikace, takže nejsou aktivní: {0}</value>
+  </data>
+  <data name="App_ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>Nastavení OpenInzone</value>
+  </data>
+  <data name="Settings_Tab_General" xml:space="preserve">
+    <value>Obecné</value>
+  </data>
+  <data name="Settings_Tab_Device" xml:space="preserve">
+    <value>Zařízení</value>
+  </data>
+  <data name="Settings_Tab_Hotkeys" xml:space="preserve">
+    <value>Zkratky</value>
+  </data>
+  <data name="Settings_Tab_Update" xml:space="preserve">
+    <value>Aktualizace</value>
+  </data>
+  <data name="Settings_Tab_Plugin" xml:space="preserve">
+    <value>Plugin</value>
+  </data>
+  <data name="Settings_Autostart" xml:space="preserve">
+    <value>Spustit při startu Windows</value>
+  </data>
+  <data name="Settings_AutostartHint" xml:space="preserve">
+    <value>Zobrazí ikonu v oznamovací oblasti po přihlášení.</value>
+  </data>
+  <data name="Settings_CheckUpdates" xml:space="preserve">
+    <value>Kontrolovat aktualizace při spuštění</value>
+  </data>
+  <data name="Settings_CheckUpdatesHint" xml:space="preserve">
+    <value>Kontroluje vydání na GitHubu. Pokud selže, nic nehlásí.</value>
+  </data>
+  <data name="Settings_UiLanguage" xml:space="preserve">
+    <value>Jazyk rozhraní</value>
+  </data>
+  <data name="Settings_UiLanguageHint" xml:space="preserve">
+    <value>Projeví se po restartu aplikace v liště.</value>
+  </data>
+  <data name="Settings_RestartTitle" xml:space="preserve">
+    <value>Restartovat OpenInzone?</value>
+  </data>
+  <data name="Settings_RestartPrompt" xml:space="preserve">
+    <value>Změna jazyka se projeví po restartu. Restartovat nyní?</value>
+  </data>
+  <data name="Settings_AppliedImmediatelyHint" xml:space="preserve">
+    <value>Změny se ukládají a aplikují okamžitě.</value>
+  </data>
+  <data name="Settings_DeviceQuerying" xml:space="preserve">
+    <value>Dotazuji se sluchátek…</value>
+  </data>
+  <data name="Settings_Ambient" xml:space="preserve">
+    <value>Ovládání okolního zvuku</value>
+  </data>
+  <data name="Settings_AmbientOff" xml:space="preserve">
+    <value>Vypnuto</value>
+  </data>
+  <data name="Settings_NoiseCancelling" xml:space="preserve">
+    <value>Potlačení hluku (ANC)</value>
+  </data>
+  <data name="Settings_AmbientOn" xml:space="preserve">
+    <value>Okolní zvuk (Ambient)</value>
+  </data>
+  <data name="Settings_AmbientLevel" xml:space="preserve">
+    <value>Úroveň okolního zvuku</value>
+  </data>
+  <data name="Settings_VoiceFocus" xml:space="preserve">
+    <value>Zvýraznění hlasu</value>
+  </data>
+  <data name="Settings_Sidetone" xml:space="preserve">
+    <value>Příposlech vlastního hlasu (Sidetone)</value>
+  </data>
+  <data name="Settings_Other" xml:space="preserve">
+    <value>Ostatní</value>
+  </data>
+  <data name="Settings_AutoPowerOff" xml:space="preserve">
+    <value>Automatické vypnutí</value>
+  </data>
+  <data name="Settings_AutoPowerOffNever" xml:space="preserve">
+    <value>Nikdy</value>
+  </data>
+  <data name="Settings_AutoPowerOff5Minutes" xml:space="preserve">
+    <value>5 minut</value>
+  </data>
+  <data name="Settings_AutoPowerOff15Minutes" xml:space="preserve">
+    <value>15 minut</value>
+  </data>
+  <data name="Settings_AutoPowerOff30Minutes" xml:space="preserve">
+    <value>30 minut</value>
+  </data>
+  <data name="Settings_AutoPowerOff1Hour" xml:space="preserve">
+    <value>1 hodina</value>
+  </data>
+  <data name="Settings_AutoPowerOff3Hours" xml:space="preserve">
+    <value>3 hodiny</value>
+  </data>
+  <data name="Settings_BluetoothSwitch" xml:space="preserve">
+    <value>Automaticky přepínat připojení při Bluetooth hovorech</value>
+  </data>
+  <data name="Settings_VoiceGuidance" xml:space="preserve">
+    <value>Hlasové pokyny</value>
+  </data>
+  <data name="Settings_VoiceGuidanceLanguage" xml:space="preserve">
+    <value>Jazyk hlasových pokynů</value>
+  </data>
+  <data name="Settings_VoiceLanguage_English" xml:space="preserve">
+    <value>Angličtina</value>
+  </data>
+  <data name="Settings_VoiceLanguage_Japanese" xml:space="preserve">
+    <value>Japonština</value>
+  </data>
+  <data name="Settings_VoiceLanguage_Chinese" xml:space="preserve">
+    <value>Čínština</value>
+  </data>
+  <data name="Settings_NcButtonCycle" xml:space="preserve">
+    <value>Cyklus tlačítka NC / Ambient na sluchátkách</value>
+  </data>
+  <data name="Settings_NcStartupMode" xml:space="preserve">
+    <value>Režim okolního zvuku při zapnutí</value>
+  </data>
+  <data name="Settings_BluetoothStartupMode" xml:space="preserve">
+    <value>Bluetooth při zapnutí</value>
+  </data>
+  <data name="Settings_StartupOn" xml:space="preserve">
+    <value>Zapnuto</value>
+  </data>
+  <data name="Settings_StartupLastState" xml:space="preserve">
+    <value>Poslední stav</value>
+  </data>
+  <data name="Settings_HotkeyHint" xml:space="preserve">
+    <value>Vyberte řádek a stiskněte kombinaci kláves. Esc zkratku smaže.</value>
+  </data>
+  <data name="Settings_ResetDefaults" xml:space="preserve">
+    <value>Obnovit výchozí</value>
+  </data>
+  <data name="Settings_CheckNow" xml:space="preserve">
+    <value>Zkontrolovat aktualizace</value>
+  </data>
+  <data name="Settings_StreamDeckPlugin" xml:space="preserve">
+    <value>Plugin pro Stream Deck</value>
+  </data>
+  <data name="Settings_PluginDescription" xml:space="preserve">
+    <value>Přidá hlasitost, vyvážení, mikrofon a baterii sluchátek na tlačítka Stream Decku. Po importu funguje i bez otevřeného okna.</value>
+  </data>
+  <data name="Settings_PluginDownload" xml:space="preserve">
+    <value>Stáhnout</value>
+  </data>
+  <data name="Settings_PluginImport" xml:space="preserve">
+    <value>Importovat do Stream Decku</value>
+  </data>
+  <data name="Settings_OpenReleasePage" xml:space="preserve">
+    <value>Otevřít stránku vydání</value>
+  </data>
+  <data name="Settings_HotkeyCapturing" xml:space="preserve">
+    <value>Stiskněte kombinaci kláves</value>
+  </data>
+  <data name="Settings_HotkeyConflict" xml:space="preserve">
+    <value>{0} (používá jiná aplikace)</value>
+  </data>
+  <data name="Settings_HotkeyDuplicate" xml:space="preserve">
+    <value>{0} (duplicitní)</value>
+  </data>
+  <data name="Settings_HotkeyUnassigned" xml:space="preserve">
+    <value>Nepřiřazeno</value>
+  </data>
+  <data name="Settings_CurrentVersion" xml:space="preserve">
+    <value>Aktuální verze: {0}</value>
+  </data>
+  <data name="Settings_SaveFailed" xml:space="preserve">
+    <value>Nastavení se nepodařilo uložit: {0}</value>
+  </data>
+  <data name="Settings_PluginChecking" xml:space="preserve">
+    <value>Kontroluji vydání…</value>
+  </data>
+  <data name="Settings_PluginNotFound" xml:space="preserve">
+    <value>Poslední vydání neobsahuje plugin pro Stream Deck. Zkontrolujte stránku vydání.</value>
+  </data>
+  <data name="Settings_PluginSaveTitle" xml:space="preserve">
+    <value>Kam uložit plugin pro Stream Deck</value>
+  </data>
+  <data name="Settings_PluginFilter" xml:space="preserve">
+    <value>Stream Deck plugin (*{0})|*{0}</value>
+  </data>
+  <data name="Settings_PluginDownloading" xml:space="preserve">
+    <value>Stahuji… {0} %</value>
+  </data>
+  <data name="Settings_PluginSaved" xml:space="preserve">
+    <value>Uloženo: {0}</value>
+  </data>
+  <data name="Settings_PluginDownloadFailed" xml:space="preserve">
+    <value>Stahování selhalo: {0}</value>
+  </data>
+  <data name="Settings_PluginOpenFailed" xml:space="preserve">
+    <value>Soubor se nepodařilo otevřít: {0}</value>
+  </data>
+  <data name="Settings_UpdateChecking" xml:space="preserve">
+    <value>Kontroluji…</value>
+  </data>
+  <data name="Settings_UpdateButtonInstall" xml:space="preserve">
+    <value>Aktualizovat</value>
+  </data>
+  <data name="Settings_UpdateAvailable" xml:space="preserve">
+    <value>Je dostupná verze {0}.</value>
+  </data>
+  <data name="Settings_UpdateNoInstaller" xml:space="preserve">
+    <value>Byla nalezena novější verze, ale neobsahuje instalátor.</value>
+  </data>
+  <data name="Settings_UpdateUnreadable" xml:space="preserve">
+    <value>Odpověď z GitHubu se nepodařilo přečíst.</value>
+  </data>
+  <data name="Settings_UpdateUpToDate" xml:space="preserve">
+    <value>Máte nejnovější verzi.</value>
+  </data>
+  <data name="Settings_UpdateCheckFailed" xml:space="preserve">
+    <value>Kontrola selhala: {0}</value>
+  </data>
+  <data name="Settings_UpdateDownloading" xml:space="preserve">
+    <value>Stahuji… {0} %</value>
+  </data>
+  <data name="Settings_UpdateVerifyFailed" xml:space="preserve">
+    <value>Ověření staženého souboru selhalo. Nebyl spuštěn.</value>
+  </data>
+  <data name="Settings_UpdateNoDigest" xml:space="preserve">
+    <value>Stažený instalátor nelze ověřit (chybí SHA-256). Přesto spustit?</value>
+  </data>
+  <data name="Settings_UpdateCancelled" xml:space="preserve">
+    <value>Aktualizace byla zrušena.</value>
+  </data>
+  <data name="Settings_UpdateFailed" xml:space="preserve">
+    <value>Aktualizace selhala: {0}</value>
+  </data>
+  <data name="Settings_DeviceApplied" xml:space="preserve">
+    <value>Změny se aplikují okamžitě.</value>
+  </data>
+  <data name="Settings_DeviceUnresponsive" xml:space="preserve">
+    <value>Sluchátka neodpovídají.</value>
+  </data>
+</root>
