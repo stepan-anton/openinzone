@@ -8,7 +8,7 @@ namespace OpenInzone.Tests.Control;
 public class PluginAssetTests
 {
     private const string Trusted =
-        "https://github.com/penguinwokrs/openinzone/releases/download/v0.3.0/com.penguinwokrs.openinzone.streamDeckPlugin";
+        "https://github.com/stepan-anton/openinzone/releases/download/v0.3.0/com.penguinwokrs.openinzone.streamDeckPlugin";
 
     private static string Release(string assets) => $$"""{"tag_name":"v0.3.0","assets":[{{assets}}]}""";
 
@@ -19,7 +19,7 @@ public class PluginAssetTests
     public void The_plugin_is_found_among_the_other_assets()
     {
         string json = Release(
-            Asset("OpenInzone-0.3.0-setup.exe", "https://github.com/penguinwokrs/openinzone/releases/download/v0.3.0/OpenInzone-0.3.0-setup.exe")
+            Asset("OpenInzone-0.3.0-setup.exe", "https://github.com/stepan-anton/openinzone/releases/download/v0.3.0/OpenInzone-0.3.0-setup.exe")
             + "," + Asset("com.penguinwokrs.openinzone.streamDeckPlugin", Trusted));
 
         var found = PluginAsset.FromRelease(json);
@@ -34,7 +34,7 @@ public class PluginAssetTests
     public void A_release_with_no_plugin_offers_nothing()
     {
         string json = Release(Asset("OpenInzone-0.3.0-setup.exe",
-            "https://github.com/penguinwokrs/openinzone/releases/download/v0.3.0/OpenInzone-0.3.0-setup.exe"));
+            "https://github.com/stepan-anton/openinzone/releases/download/v0.3.0/OpenInzone-0.3.0-setup.exe"));
 
         Assert.False(PluginAsset.FromRelease(json).Found);
     }
@@ -45,10 +45,10 @@ public class PluginAssetTests
     /// exactly what that check exists to refuse.
     /// </summary>
     [Theory]
-    [InlineData("http://github.com/penguinwokrs/openinzone/releases/download/v0.3.0/x.streamDeckPlugin")]
-    [InlineData("https://github.com.evil.example/penguinwokrs/openinzone/releases/download/v0.3.0/x.streamDeckPlugin")]
+    [InlineData("http://github.com/stepan-anton/openinzone/releases/download/v0.3.0/x.streamDeckPlugin")]
+    [InlineData("https://github.com.evil.example/stepan-anton/openinzone/releases/download/v0.3.0/x.streamDeckPlugin")]
     [InlineData("https://github.com/someone-else/theirs/releases/download/v1/x.streamDeckPlugin")]
-    [InlineData("https://objects.githubusercontent.com/penguinwokrs/openinzone/releases/download/v0.3.0/x.streamDeckPlugin")]
+    [InlineData("https://objects.githubusercontent.com/stepan-anton/openinzone/releases/download/v0.3.0/x.streamDeckPlugin")]
     public void An_asset_from_somewhere_this_will_not_fetch_from_is_ignored(string url)
     {
         Assert.False(PluginAsset.FromRelease(Release(Asset("x.streamDeckPlugin", url))).Found);
@@ -67,7 +67,7 @@ public class PluginAssetTests
     public void The_extension_is_matched_however_it_is_cased()
     {
         string json = Release(Asset("Plugin.STREAMDECKPLUGIN",
-            "https://github.com/penguinwokrs/openinzone/releases/download/v0.3.0/Plugin.STREAMDECKPLUGIN"));
+            "https://github.com/stepan-anton/openinzone/releases/download/v0.3.0/Plugin.STREAMDECKPLUGIN"));
 
         Assert.True(PluginAsset.FromRelease(json).Found);
     }

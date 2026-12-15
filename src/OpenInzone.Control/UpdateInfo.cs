@@ -51,7 +51,7 @@ public readonly record struct UpdateInfo(
     // The one substring every browser_download_url GitHub can issue for this project's own
     // releases begins with - see IsTrustedDownloadUrl for what checking only this, and not the
     // host it redirects to, is protecting against.
-    private const string ReleaseDownloadPathPrefix = "/penguinwokrs/openinzone/releases/download/";
+    private const string ReleaseDownloadPathPrefix = "/stepan-anton/openinzone/releases/download/";
 
     /// <summary>
     /// Whether a URL is one this is willing to hand to <see cref="System.Net.Http.HttpClient"/>.

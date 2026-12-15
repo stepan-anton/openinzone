@@ -15,7 +15,7 @@ namespace OpenInzone.Tray;
 /// </remarks>
 internal static class ProjectLinks
 {
-    public const string Repository = "https://github.com/penguinwokrs/openinzone";
+    public const string Repository = "https://github.com/stepan-anton/openinzone";
 
     public const string LatestRelease = Repository + "/releases/latest";
 

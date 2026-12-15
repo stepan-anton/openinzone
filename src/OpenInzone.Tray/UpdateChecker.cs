@@ -16,7 +16,7 @@ namespace OpenInzone.Tray;
 public static class UpdateChecker
 {
     private const string ReleasesUrl =
-        "https://api.github.com/repos/penguinwokrs/openinzone/releases/latest";
+        "https://api.github.com/repos/stepan-anton/openinzone/releases/latest";
 
     /// <summary>
     /// What this build believes it is, reduced to what a release tag can express - see

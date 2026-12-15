@@ -216,7 +216,7 @@ public class UpdateInfoTests
         Assert.Null(result.Sha256);
         Assert.Equal(5242880, result.SizeBytes);
         Assert.Equal(
-            "https://github.com/penguinwokrs/openinzone/releases/download/v1.5.0/OpenInzone-1.5.0-setup.exe",
+            "https://github.com/stepan-anton/openinzone/releases/download/v1.5.0/OpenInzone-1.5.0-setup.exe",
             result.DownloadUrl);
     }
 
@@ -242,7 +242,7 @@ public class UpdateInfoTests
 
         Assert.True(result.Available);
         Assert.Equal(
-            "https://github.com/penguinwokrs/openinzone/releases/download/v1.5.0/OpenInzone-1.5.0-setup.exe",
+            "https://github.com/stepan-anton/openinzone/releases/download/v1.5.0/OpenInzone-1.5.0-setup.exe",
             result.DownloadUrl);
         Assert.Equal(5242880, result.SizeBytes);
         Assert.Equal(Digest, result.Sha256);
@@ -259,7 +259,7 @@ public class UpdateInfoTests
     }
 
     [Theory]
-    [InlineData("http://github.com/penguinwokrs/openinzone/releases/download/v1.5.0/OpenInzone-1.5.0-setup.exe")]
+    [InlineData("http://github.com/stepan-anton/openinzone/releases/download/v1.5.0/OpenInzone-1.5.0-setup.exe")]
     [InlineData("https://evil.example/OpenInzone-1.5.0-setup.exe")]
     [InlineData("https://github.com.evil.example/OpenInzone-1.5.0-setup.exe")]
     [InlineData("https://evil.example/github.com/OpenInzone-1.5.0-setup.exe")]
@@ -290,7 +290,7 @@ public class UpdateInfoTests
     }
 
     [Theory]
-    [InlineData("https://github.com/penguinwokrs/openinzone/releases/download/v1.5.0/x.exe", true)]
+    [InlineData("https://github.com/stepan-anton/openinzone/releases/download/v1.5.0/x.exe", true)]
     [InlineData("https://objects.githubusercontent.com/x", false)]
     [InlineData("http://github.com/x", false)]
     [InlineData("https://githubusercontent.com.evil.example/x", false)]
@@ -343,7 +343,7 @@ public class UpdateInfoTests
     private static string SetupAssetFor(string version, string? digest = DigestField, string? url = RealUrl)
     {
         string downloadUrl = url == RealUrl
-            ? $"https://github.com/penguinwokrs/openinzone/releases/download/v{version}/OpenInzone-{version}-setup.exe"
+            ? $"https://github.com/stepan-anton/openinzone/releases/download/v{version}/OpenInzone-{version}-setup.exe"
             : url!;
 
         return $$"""
