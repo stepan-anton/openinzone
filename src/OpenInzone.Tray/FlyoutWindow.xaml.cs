@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 penguinwokrs
 
+using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using OpenInzone.Control;
 using OpenInzone.Ipc;
@@ -13,7 +16,27 @@ namespace OpenInzone.Tray;
 
 public partial class FlyoutWindow : Window
 {
-    private readonly IHeadset _headset;
+    private const string AmbientModeSettingId = "ambient-mode";
+    private const int AmbientModeOff = 0;
+    private const int AmbientModeNoiseCancelling = 1;
+    private const int AmbientModeAmbientSound = 2;
+    private const string MicRnnoiseConfigPath = @"C:\Program Files\EqualizerAPO\config\mic_rnnoise.txt";
+
+    private static readonly SolidColorBrush IdleBg = Freeze(0x2B, 0x2E, 0x33);
+    private static readonly SolidColorBrush IdleBorder = Freeze(0x3A, 0x3D, 0x42);
+    private static readonly SolidColorBrush IdleFg = Freeze(0xB8, 0xBD, 0xC4);
+    private static readonly SolidColorBrush ActiveFg = Freeze(0xFF, 0xFF, 0xFF);
+    private static readonly SolidColorBrush AncBg = Freeze(0x16, 0x65, 0x34);
+    private static readonly SolidColorBrush AncBorder = Freeze(0x22, 0xC5, 0x5E);
+    private static readonly SolidColorBrush AmbientBg = Freeze(0x07, 0x59, 0x85);
+    private static readonly SolidColorBrush AmbientBorder = Freeze(0x38, 0xBD, 0xF8);
+    private static readonly SolidColorBrush OffBg = Freeze(0x45, 0x49, 0x50);
+    private static readonly SolidColorBrush OffBorder = Freeze(0x6B, 0x72, 0x80);
+
+    private readonly IpcDeviceSurface _headset;
+    private int? _ambientMode;
+    private bool _pinned;
+    private bool _dragging;
 
     /// <summary>
     /// A slider raises a change per pixel of travel. Sending each one would flood the HID channel,
@@ -27,10 +50,11 @@ public partial class FlyoutWindow : Window
     /// <summary>Set while the state is being copied into the controls, so echoes are not written back.</summary>
     private bool _updating;
 
-    public FlyoutWindow(IHeadset headset)
+    public FlyoutWindow(IpcDeviceSurface headset, int? initialAmbientMode = null)
     {
         InitializeComponent();
         _headset = headset;
+        _ambientMode = initialAmbientMode;
 
         _writeTimer.Tick += (_, _) => Flush();
 
@@ -39,13 +63,175 @@ public partial class FlyoutWindow : Window
         BalanceSlider.ValueChanged += (_, e) => Queue("balance", () => _headset.SetBalance((int)e.NewValue));
 
         MicMuteButton.Click += (_, _) => _headset.ToggleMicMute();
+        AncButton.Click += (_, _) => SetAmbientMode(AmbientModeNoiseCancelling);
+        AmbientButton.Click += (_, _) => SetAmbientMode(AmbientModeAmbientSound);
+        AmbientOffButton.Click += (_, _) => SetAmbientMode(AmbientModeOff);
+        PinButton.Click += (_, _) => TogglePin();
+        MicNrButton.Click += (_, _) => ToggleMicNoiseSuppression();
 
         _headset.StateChanged += OnStateChanged;
+        _headset.SettingsReceived += OnSettingsReceived;
         _headset.CapabilitiesReceived += (_, _) => Dispatcher.BeginInvoke(ShowWhatTheModelHas);
-        Deactivated += (_, _) => Hide();
+        Deactivated += (_, _) =>
+        {
+            if (!_pinned && !_dragging) Hide();
+        };
 
         ShowWhatTheModelHas();
         Render(_headset.State);
+        RenderAmbientMode();
+        RenderPinState();
+        RenderMicNoiseSuppression();
+    }
+
+    private void Border_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState != MouseButtonState.Pressed) return;
+        try
+        {
+            _dragging = true;
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // Mouse released before DragMove started.
+        }
+        finally
+        {
+            _dragging = false;
+        }
+    }
+
+    private void TogglePin()
+    {
+        _pinned = !_pinned;
+        RenderPinState();
+    }
+
+    private void RenderPinState()
+    {
+        PinButton.Content = _pinned ? "Pinned" : "Pin";
+        StyleModeButton(PinButton, _pinned, AmbientBg, AmbientBorder);
+    }
+
+    private void ToggleMicNoiseSuppression()
+    {
+        try
+        {
+            if (!File.Exists(MicRnnoiseConfigPath)) return;
+            string[] lines = File.ReadAllLines(MicRnnoiseConfigPath);
+            bool currentlyEnabled = IsMicNrEnabled(lines);
+            bool nextEnabled = !currentlyEnabled;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string trimmed = lines[i].TrimStart();
+                if (trimmed.StartsWith("VSTPlugin:", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!nextEnabled) lines[i] = "#" + trimmed;
+                }
+                else if (trimmed.StartsWith("#VSTPlugin:", StringComparison.OrdinalIgnoreCase)
+                         || trimmed.StartsWith("# VSTPlugin:", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (nextEnabled) lines[i] = trimmed.TrimStart('#').TrimStart();
+                }
+            }
+
+            File.WriteAllLines(MicRnnoiseConfigPath, lines);
+            RenderMicNoiseSuppression();
+        }
+        catch
+        {
+            // Ignore write errors if Equalizer APO config is temporarily locked or inaccessible.
+        }
+    }
+
+    private void RenderMicNoiseSuppression()
+    {
+        if (!File.Exists(MicRnnoiseConfigPath))
+        {
+            MicNrButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        bool enabled = false;
+        try { enabled = IsMicNrEnabled(File.ReadAllLines(MicRnnoiseConfigPath)); }
+        catch { /* fall back to disabled */ }
+
+        MicNrButton.Visibility = Visibility.Visible;
+        MicNrButton.Content = enabled ? "Mic NR: ON" : "Mic NR: OFF";
+        StyleModeButton(MicNrButton, enabled, AncBg, AncBorder);
+    }
+
+    private static bool IsMicNrEnabled(string[] lines)
+    {
+        for (int i = 0; i < lines.Length; i++)
+        {
+            string trimmed = lines[i].TrimStart();
+            if (trimmed.StartsWith("VSTPlugin:", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static SolidColorBrush Freeze(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
+
+    private void SetAmbientMode(int mode)
+    {
+        if (!_headset.State.Connected) return;
+        _ambientMode = mode;
+        RenderAmbientMode();
+        _headset.SetSetting(AmbientModeSettingId, mode);
+    }
+
+    private void OnSettingsReceived(object? sender, IReadOnlyList<SettingValue> settings)
+    {
+        int? next = null;
+        for (int i = 0; i < settings.Count; i++)
+        {
+            if (settings[i].Id == AmbientModeSettingId)
+            {
+                next = settings[i].Value;
+                break;
+            }
+        }
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_ambientMode == next) return;
+            _ambientMode = next;
+            RenderAmbientMode();
+        });
+    }
+
+    private void RenderAmbientMode()
+    {
+        bool show = _headset.State.Connected;
+        AmbientRow.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (!show) return;
+
+        StyleModeButton(AncButton, _ambientMode == AmbientModeNoiseCancelling, AncBg, AncBorder);
+        StyleModeButton(AmbientButton, _ambientMode == AmbientModeAmbientSound, AmbientBg, AmbientBorder);
+        StyleModeButton(AmbientOffButton, _ambientMode == AmbientModeOff, OffBg, OffBorder);
+    }
+
+    private static void StyleModeButton(System.Windows.Controls.Button button, bool active, System.Windows.Media.Brush activeBg, System.Windows.Media.Brush activeBorder)
+    {
+        button.Background = active ? activeBg : IdleBg;
+        button.BorderBrush = active ? activeBorder : IdleBorder;
+        button.Foreground = active ? ActiveFg : IdleFg;
+    }
+
+    private static string FormatCompactBalance(DeviceSnapshot state)
+    {
+        if (!state.Connected) return "--";
+        if (state.Balance == 50) return "50 / 50";
+        double steps = Math.Abs(state.Balance - 50) / 10.0;
+        return state.Balance < 50 ? $"Game {steps:0.#}" : $"Chat {steps:0.#}";
     }
 
     /// <summary>Replaces only that slider's pending write; a drag on one never cancels another's.</summary>
@@ -95,9 +281,11 @@ public partial class FlyoutWindow : Window
 
             BalanceRow.IsEnabled = state.Connected;
             BalanceSlider.Value = state.Balance;
-            BalanceText.Text = SnapshotText.Balance(state);
+            BalanceText.Text = FormatCompactBalance(state);
 
             BatteryText.Text = SnapshotText.Battery(state);
+            if (!state.Connected) _ambientMode = null;
+            RenderAmbientMode();
         }
         finally
         {
@@ -137,19 +325,19 @@ public partial class FlyoutWindow : Window
     public void ShowNearTray()
     {
         _headset.Refresh();
+        if (!_ambientMode.HasValue) _headset.RequestSettings();
+        RenderMicNoiseSuppression();
+        RenderAmbientMode();
         Show();
         // The height is only known once the layout has run.
         UpdateLayout();
 
-        PositionNearTray();
+        if (!_pinned)
+        {
+            PositionNearTray();
+            Dispatcher.BeginInvoke(new Action(PositionNearTray), DispatcherPriority.Loaded);
+        }
         Activate();
-
-        // Moving the window onto a monitor with a different scale factor makes Windows send
-        // WM_DPICHANGED, which WPF answers by resizing the panel - after the line above has
-        // already anchored it against the pre-resize size. Running the placement again once
-        // that has settled corrects it. Doing this unconditionally, rather than only on a
-        // cross-monitor DPI change, keeps this free of DPI special-casing.
-        Dispatcher.BeginInvoke(new Action(PositionNearTray), DispatcherPriority.Loaded);
     }
 
     /// <summary>

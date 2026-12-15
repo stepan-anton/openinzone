@@ -3,7 +3,7 @@
         xmlns:res="clr-namespace:OpenInzone.Resources;assembly=OpenInzone.Resources"
         xmlns:tray="clr-namespace:OpenInzone.Tray"
         x:Class="OpenInzone.Tray.SettingsWindow"
-        Title="{x:Static res:Strings.Settings_Title}" Width="560" Height="520"
+        Title="{x:Static res:Strings.Settings_Title}" Width="560" Height="590"
         WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
         Background="#FF202225">
   <Window.Resources>
@@ -179,6 +179,17 @@
           <CheckBox x:Name="VoiceFocusBox" Content="{x:Static res:Strings.Settings_VoiceFocus}" Margin="22,10,0,0"
                     tray:Setting.Id="voice-focus" />
 
+          <TextBlock Text="{x:Static res:Strings.Settings_NcButtonCycle}" FontSize="12" Margin="0,14,0,0"
+                     Foreground="{StaticResource Quiet}" tray:Setting.Id="nc-toggle-off nc-toggle-nc nc-toggle-amb" />
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <CheckBox x:Name="NcToggleNcBox" Content="{x:Static res:Strings.Settings_NoiseCancelling}"
+                      Margin="0,0,14,0" tray:Setting.Id="nc-toggle-nc" />
+            <CheckBox x:Name="NcToggleAmbBox" Content="{x:Static res:Strings.Settings_AmbientOn}"
+                      Margin="0,0,14,0" tray:Setting.Id="nc-toggle-amb" />
+            <CheckBox x:Name="NcToggleOffBox" Content="{x:Static res:Strings.Settings_AmbientOff}"
+                      tray:Setting.Id="nc-toggle-off" />
+          </StackPanel>
+
           <TextBlock Text="{x:Static res:Strings.Settings_Sidetone}" FontSize="13" Margin="0,20,0,0" tray:Setting.Id="sidetone" />
           <Grid x:Name="SidetoneRow" Margin="0,8,0,0" tray:Setting.Id="sidetone">
             <Grid.ColumnDefinitions>
@@ -192,7 +203,7 @@
           </Grid>
 
           <TextBlock Text="{x:Static res:Strings.Settings_Other}" FontSize="13" Margin="0,20,0,0"
-                     tray:Setting.Id="auto-power-off auto-power-off-time bluetooth-auto-switch voice-guidance voice-guidance-language" />
+                     tray:Setting.Id="auto-power-off auto-power-off-time nc-startup-mode bluetooth-startup-mode bluetooth-auto-switch voice-guidance voice-guidance-language" />
           <CheckBox x:Name="AutoPowerOffBox" Content="{x:Static res:Strings.Settings_AutoPowerOff}" Margin="0,8,0,0"
                     tray:Setting.Id="auto-power-off" />
           <!-- The same byte as the box above, on a model whose headset takes a number of minutes. -->
@@ -206,6 +217,25 @@
               <ComboBoxItem Content="{x:Static res:Strings.Settings_AutoPowerOff30Minutes}" Tag="30" />
               <ComboBoxItem Content="{x:Static res:Strings.Settings_AutoPowerOff1Hour}" Tag="60" />
               <ComboBoxItem Content="{x:Static res:Strings.Settings_AutoPowerOff3Hours}" Tag="180" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel x:Name="NcStartupModeRow" Orientation="Horizontal" Margin="0,8,0,0"
+                      tray:Setting.Id="nc-startup-mode">
+            <TextBlock Text="{x:Static res:Strings.Settings_NcStartupMode}" VerticalAlignment="Center" />
+            <ComboBox x:Name="NcStartupModeBox" Width="150" Margin="10,0,0,0" Height="26">
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_AmbientOff}" Tag="0" />
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_NoiseCancelling}" Tag="1" />
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_AmbientOn}" Tag="2" />
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_StartupLastState}" Tag="3" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel x:Name="BluetoothStartupModeRow" Orientation="Horizontal" Margin="0,8,0,0"
+                      tray:Setting.Id="bluetooth-startup-mode">
+            <TextBlock Text="{x:Static res:Strings.Settings_BluetoothStartupMode}" VerticalAlignment="Center" />
+            <ComboBox x:Name="BluetoothStartupModeBox" Width="150" Margin="10,0,0,0" Height="26">
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_AmbientOff}" Tag="0" />
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_StartupOn}" Tag="1" />
+              <ComboBoxItem Content="{x:Static res:Strings.Settings_StartupLastState}" Tag="2" />
             </ComboBox>
           </StackPanel>
           <CheckBox x:Name="BluetoothAutoSwitchBox" Margin="0,8,0,0"

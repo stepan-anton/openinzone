@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 penguinwokrs
 
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows;
 using System.Windows.Forms;
 using OpenInzone.Control;
 using OpenInzone.Ipc;
 using OpenInzone.Resources;
+using OpenInzone.Tray.Native;
 
 namespace OpenInzone.Tray;
 
@@ -15,17 +18,49 @@ namespace OpenInzone.Tray;
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
+    private const string AmbientModeSettingId = "ambient-mode";
+    private const int AmbientModeOff = 0;
+    private const int AmbientModeNoiseCancelling = 1;
+    private const int AmbientModeAmbientSound = 2;
+
     private readonly NotifyIcon _icon;
+    private readonly Icon _baseIcon;
+    private readonly Icon _ancIcon;
+    private readonly Icon _ambientIcon;
+    private readonly ToolStripMenuItem _ancItem;
+    private readonly ToolStripMenuItem _ambientItem;
+    private readonly ToolStripMenuItem _offItem;
+
+    private DeviceSnapshot _lastState = DeviceSnapshot.Disconnected;
+    private int? _ambientMode;
     private bool _disposed;
     private Action? _balloonAction;
+
+    public int? CurrentAmbientMode => _ambientMode;
 
     public event EventHandler? LeftClicked;
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
+    public event EventHandler<int>? AmbientModeRequested;
 
     public TrayIcon()
     {
+        _baseIcon = LoadIcon();
+        _ancIcon = CreateBadgedIcon(_baseIcon, Color.FromArgb(255, 34, 197, 94));      // Green = Noise cancelling
+        _ambientIcon = CreateBadgedIcon(_baseIcon, Color.FromArgb(255, 56, 189, 248)); // Blue  = Ambient sound
+
+        _ancItem = new ToolStripMenuItem(Strings.Settings_NoiseCancelling, null,
+            (_, _) => AmbientModeRequested?.Invoke(this, AmbientModeNoiseCancelling)) { Enabled = false };
+        _ambientItem = new ToolStripMenuItem(Strings.Settings_AmbientOn, null,
+            (_, _) => AmbientModeRequested?.Invoke(this, AmbientModeAmbientSound)) { Enabled = false };
+        _offItem = new ToolStripMenuItem(Strings.Settings_AmbientOff, null,
+            (_, _) => AmbientModeRequested?.Invoke(this, AmbientModeOff)) { Enabled = false };
+
         var menu = new ContextMenuStrip();
+        menu.Items.Add(_ancItem);
+        menu.Items.Add(_ambientItem);
+        menu.Items.Add(_offItem);
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Strings.Tray_Settings, null, (_, _) => SettingsRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add(Strings.Tray_Help, null, (_, _) => ProjectLinks.Open(ProjectLinks.Repository));
         menu.Items.Add(new ToolStripSeparator());
@@ -33,7 +68,7 @@ public sealed class TrayIcon : IDisposable
 
         _icon = new NotifyIcon
         {
-            Icon = LoadIcon(),
+            Icon = _baseIcon,
             Text = "OpenInzone",
             Visible = true,
             ContextMenuStrip = menu,
@@ -56,6 +91,44 @@ public sealed class TrayIcon : IDisposable
         using (stream) return new Icon(stream);
     }
 
+    /// <summary>
+    /// Pre-renders a single 32x32 tray icon with a crisp colored status dot in the bottom-right
+    /// corner so mode switches at runtime do zero allocations and zero GDI calls.
+    /// </summary>
+    private static Icon CreateBadgedIcon(Icon baseIcon, Color badgeColor)
+    {
+        const int size = 32;
+        using var bmp = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.Clear(Color.Transparent);
+            g.DrawIcon(baseIcon, new Rectangle(0, 0, size, size));
+
+            const float dotSize = 13f;
+            const float x = size - dotSize - 1f;
+            const float y = size - dotSize - 1f;
+
+            using var borderBrush = new SolidBrush(Color.FromArgb(245, 15, 15, 18));
+            g.FillEllipse(borderBrush, x - 1.5f, y - 1.5f, dotSize + 3f, dotSize + 3f);
+
+            using var fillBrush = new SolidBrush(badgeColor);
+            g.FillEllipse(fillBrush, x, y, dotSize, dotSize);
+        }
+
+        IntPtr hIcon = bmp.GetHicon();
+        try
+        {
+            using var temp = Icon.FromHandle(hIcon);
+            return (Icon)temp.Clone();
+        }
+        finally
+        {
+            NativeMethods.DestroyIcon(hIcon);
+        }
+    }
+
     /// <summary>The tooltip is the only status a tray icon can show without being opened.</summary>
     public void Update(DeviceSnapshot state)
     {
@@ -63,11 +136,76 @@ public sealed class TrayIcon : IDisposable
         // down; NotifyIcon appears to tolerate that, but nothing promises it will.
         if (_disposed) return;
 
+        _lastState = state;
+        if (!state.Connected) _ambientMode = null;
+
+        RefreshIconAndTooltip();
+    }
+
+    /// <summary>Updates the tray icon badge and quick-switch menu from headset settings.</summary>
+    public void UpdateSettings(IReadOnlyList<SettingValue> settings)
+    {
+        if (_disposed) return;
+
+        int? nextMode = null;
+        for (int i = 0; i < settings.Count; i++)
+        {
+            if (settings[i].Id == AmbientModeSettingId)
+            {
+                nextMode = settings[i].Value;
+                break;
+            }
+        }
+
+        if (_ambientMode == nextMode) return;
+        _ambientMode = nextMode;
+        RefreshIconAndTooltip();
+    }
+
+    private void RefreshIconAndTooltip()
+    {
+        Icon target = _lastState.Connected
+            ? _ambientMode switch
+            {
+                AmbientModeNoiseCancelling => _ancIcon,
+                AmbientModeAmbientSound => _ambientIcon,
+                _ => _baseIcon,
+            }
+            : _baseIcon;
+
+        if (!ReferenceEquals(_icon.Icon, target))
+            _icon.Icon = target;
+
+        bool canSwitch = _lastState.Connected && _ambientMode.HasValue;
+        _ancItem.Enabled = canSwitch;
+        _ambientItem.Enabled = canSwitch;
+        _offItem.Enabled = canSwitch;
+        _ancItem.Checked = canSwitch && _ambientMode == AmbientModeNoiseCancelling;
+        _ambientItem.Checked = canSwitch && _ambientMode == AmbientModeAmbientSound;
+        _offItem.Checked = canSwitch && _ambientMode == AmbientModeOff;
+
         // NotifyIcon.Text throws above 63 characters.
-        string text = state.Connected
-            ? $"{state.Model}\n{Strings.Tray_TooltipVolume} {SnapshotText.VolumeWithMute(state)}\n" +
-              $"{Strings.Tray_TooltipBattery} {SnapshotText.Battery(state)}"
-            : Strings.Tray_NotConnected;
+        string text;
+        if (!_lastState.Connected)
+        {
+            text = Strings.Tray_NotConnected;
+        }
+        else if (_ambientMode is { } mode)
+        {
+            string modeLabel = mode switch
+            {
+                AmbientModeNoiseCancelling => Strings.Settings_NoiseCancelling,
+                AmbientModeAmbientSound => Strings.Settings_AmbientOn,
+                _ => Strings.Settings_AmbientOff,
+            };
+            text = $"{_lastState.Model}\n{modeLabel}\n" +
+                   $"{Strings.Tray_TooltipVolume} {SnapshotText.VolumeWithMute(_lastState)} | {SnapshotText.Battery(_lastState)}";
+        }
+        else
+        {
+            text = $"{_lastState.Model}\n{Strings.Tray_TooltipVolume} {SnapshotText.VolumeWithMute(_lastState)}\n" +
+                   $"{Strings.Tray_TooltipBattery} {SnapshotText.Battery(_lastState)}";
+        }
         _icon.Text = text.Length <= 63 ? text : text[..63];
     }
 
@@ -114,5 +252,8 @@ public sealed class TrayIcon : IDisposable
         _disposed = true;
         _icon.Visible = false;
         _icon.Dispose();
+        _ancIcon.Dispose();
+        _ambientIcon.Dispose();
+        _baseIcon.Dispose();
     }
 }

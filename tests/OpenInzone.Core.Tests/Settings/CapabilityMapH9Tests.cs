@@ -128,4 +128,23 @@ public class CapabilityMapH9Tests
             Assert.True(map.Present(EventId.Guidance));
         }
     }
+
+    [Fact]
+    public void H9II_twelve_byte_part_3_decodes_all_slots_including_two_byte_auto_power_off()
+    {
+        byte[] h9iiPart1 = [0x05, 0x00, 0x38, 0x00, 0x1D, 0xFF, 0x32, 0x03, 0xFF];
+        byte[] h9iiPart2 = [0x01, 0xFF, 0xFF, 0x01, 0x14, 0xFF, 0x00, 0x01, 0x01, 0x01];
+        byte[] h9iiPart3 = [0x01, 0x01, 0x01, 0xFF, 0x02, 0x05, 0x05, 0xFF, 0x00, 0x01, 0xFF, 0x01];
+
+        Assert.True(CapabilityMap.UsesH9IIPart3(Model(ModelInfo.InzoneH9II)));
+        var map = CapabilityMap.Parse(h9iiPart1, h9iiPart2, h9iiPart3, h9IIPart3: true);
+
+        Assert.Equal(new byte[] { 0x01 }, map.Slot(EventId.NoiseCancellingStartupMode));
+        Assert.Equal(new byte[] { 0x02 }, map.Slot(EventId.BluetoothStartupMode));
+        Assert.Equal(new byte[] { 0x05, 0x05 }, map.Slot(EventId.AutoPowerOff));
+        Assert.False(map.Present(EventId.LedSetting));
+        Assert.Equal(new byte[] { 0x00 }, map.Slot(EventId.VoicePromptLanguage));
+        Assert.Equal(new byte[] { 0x01 }, map.Slot(EventId.Guidance));
+        Assert.Equal(new byte[] { 0x01 }, map.Slot(EventId.MicAttachedStatus));
+    }
 }

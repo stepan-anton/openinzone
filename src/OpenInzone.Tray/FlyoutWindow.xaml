@@ -5,7 +5,8 @@
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         AllowsTransparency="True" Background="Transparent"
         SizeToContent="Height" Width="320">
-  <Border Background="#FF202225" CornerRadius="8" Padding="16" BorderBrush="#FF3A3D42" BorderThickness="1">
+  <Border Background="#FF202225" CornerRadius="8" Padding="16" BorderBrush="#FF3A3D42" BorderThickness="1"
+          MouseLeftButtonDown="Border_MouseLeftButtonDown">
     <Border.Resources>
       <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="#FFE8EAED" />
@@ -25,10 +26,43 @@
           </Setter.Value>
         </Setter>
       </Style>
+      <Style x:Key="ModeButton" TargetType="Button">
+        <Setter Property="Background" Value="#FF2B2E33" />
+        <Setter Property="Foreground" Value="#FFB8BDC4" />
+        <Setter Property="BorderBrush" Value="#FF3A3D42" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="0,6" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bg" Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}"
+                      CornerRadius="5" Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Opacity" Value="0.9" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
     </Border.Resources>
 
     <StackPanel>
-      <TextBlock x:Name="ModelText" Text="{x:Static res:Strings.Flyout_NotConnected}" FontSize="13" Margin="0,0,0,12" Opacity="0.7" />
+      <Grid Margin="0,0,0,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="ModelText" Text="{x:Static res:Strings.Flyout_NotConnected}" FontSize="13" Opacity="0.7" />
+        <Button x:Name="PinButton" Grid.Column="1" Content="Pin" Style="{StaticResource ModeButton}"
+                Padding="8,2" FontSize="11" ToolTip="Keep window open while moving" />
+      </Grid>
 
       <Grid x:Name="VolumeRow" Margin="0,0,0,10">
         <Grid.ColumnDefinitions>
@@ -69,17 +103,39 @@
         <Slider x:Name="BalanceSlider" Grid.Column="1" Minimum="0" Maximum="100" Margin="10,0"
                 IsSnapToTickEnabled="True" TickFrequency="10" VerticalAlignment="Center" />
         <Path Grid.Column="2" Data="{StaticResource ChatGeometry}" Stroke="#FFE8EAED" StrokeThickness="1.6"
-              Width="28" Height="28" Stretch="Uniform" ToolTip="{x:Static res:Strings.Flyout_Chat}" />
+              Width="24" Height="24" Stretch="Uniform" Margin="0,0,6,0" ToolTip="{x:Static res:Strings.Flyout_Chat}" />
         <TextBlock x:Name="BalanceText" Grid.Column="3" Text="--" HorizontalAlignment="Right" />
+      </Grid>
+
+      <Grid x:Name="AmbientRow" Margin="0,12,0,0" Visibility="Collapsed">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
+          <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Button x:Name="AncButton" Grid.Column="0" Content="ANC" Style="{StaticResource ModeButton}"
+                ToolTip="{x:Static res:Strings.Settings_NoiseCancelling}" />
+        <Button x:Name="AmbientButton" Grid.Column="2" Content="Ambient" Style="{StaticResource ModeButton}"
+                ToolTip="{x:Static res:Strings.Settings_AmbientOn}" />
+        <Button x:Name="AmbientOffButton" Grid.Column="4" Content="Off" Style="{StaticResource ModeButton}"
+                ToolTip="{x:Static res:Strings.Settings_AmbientOff}" />
       </Grid>
 
       <Separator Margin="0,14,0,10" Background="#FF3A3D42" />
 
-      <StackPanel Orientation="Horizontal">
-        <Path Data="{StaticResource BatteryGeometry}" Stroke="#FFE8EAED" StrokeThickness="1.6"
-              Width="22" Height="22" Stretch="Uniform" Margin="0,0,10,0" />
-        <TextBlock x:Name="BatteryText" Text="--" />
-      </StackPanel>
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Path Data="{StaticResource BatteryGeometry}" Stroke="#FFE8EAED" StrokeThickness="1.6"
+                Width="22" Height="22" Stretch="Uniform" Margin="0,0,10,0" />
+          <TextBlock x:Name="BatteryText" Text="--" />
+        </StackPanel>
+        <Button x:Name="MicNrButton" Grid.Column="1" Content="Mic NR: ON" Style="{StaticResource ModeButton}"
+                Padding="10,4" FontSize="11" Visibility="Collapsed"
+                ToolTip="RNNoise microphone noise suppression (Equalizer APO)" />
+      </Grid>
     </StackPanel>
   </Border>
 </Window>

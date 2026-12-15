@@ -184,6 +184,21 @@
   <data name="Settings_VoiceLanguage_Chinese" xml:space="preserve">
     <value>中文</value>
   </data>
+  <data name="Settings_NcButtonCycle" xml:space="preserve">
+    <value>耳机降噪 / 环境声按钮循环</value>
+  </data>
+  <data name="Settings_NcStartupMode" xml:space="preserve">
+    <value>开机时的环境声模式</value>
+  </data>
+  <data name="Settings_BluetoothStartupMode" xml:space="preserve">
+    <value>开机时的蓝牙状态</value>
+  </data>
+  <data name="Settings_StartupOn" xml:space="preserve">
+    <value>开</value>
+  </data>
+  <data name="Settings_StartupLastState" xml:space="preserve">
+    <value>上次状态</value>
+  </data>
   <data name="Settings_HotkeyHint" xml:space="preserve">
     <value>选中一行后按下组合键即可分配。按 Esc 清除。</value>
   </data>

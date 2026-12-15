@@ -87,7 +87,7 @@ public class SettingRecognitionTests
     [InlineData(ModelInfo.InzoneH9, false)]
     [InlineData(ModelInfo.InzoneH7, true)]
     [InlineData(ModelInfo.InzoneBuds, true)]
-    [InlineData(ModelInfo.InzoneH9II, true)]
+    [InlineData(ModelInfo.InzoneH9II, false)]
     public void The_bluetooth_switch_is_not_asked_of_an_h9_which_never_answers_it(byte modelId, bool offered)
     {
         var setting = SettingCatalogue.ById(SettingCatalogue.BluetoothAutoSwitch)!;
@@ -99,7 +99,7 @@ public class SettingRecognitionTests
     [InlineData(ModelInfo.InzoneH9, false, true)]
     [InlineData(ModelInfo.InzoneH7, true, false)]
     [InlineData(ModelInfo.InzoneBuds, true, false)]
-    [InlineData(ModelInfo.InzoneH9II, true, false)]
+    [InlineData(ModelInfo.InzoneH9II, false, true)]
     public void Only_the_h9_gets_the_minutes_and_everyone_else_keeps_the_cautious_toggle(
         byte modelId, bool toggle, bool minutes)
     {
@@ -107,5 +107,15 @@ public class SettingRecognitionTests
 
         Assert.Equal(toggle, SettingCatalogue.ById(SettingCatalogue.AutoPowerOff)!.OfferedOn(model));
         Assert.Equal(minutes, SettingCatalogue.ById(SettingCatalogue.AutoPowerOffTime)!.OfferedOn(model));
+    }
+
+    [Fact]
+    public void H9II_two_byte_auto_power_off_preserves_length_and_last_setting_time()
+    {
+        var setting = SettingCatalogue.ById(SettingCatalogue.AutoPowerOffTime)!;
+
+        Assert.Equal(5, setting.Read([0x05, 0x05]));
+        Assert.Equal([0x1E, 0x1E], setting.Write([0x05, 0x05], 30));
+        Assert.Equal([0x00, 0x1E], setting.Write([0x1E, 0x1E], 0));
     }
 }

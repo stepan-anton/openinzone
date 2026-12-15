@@ -44,7 +44,8 @@ public sealed record SettingDescriptor(
     Func<byte[], int> ReadValue,
     Func<byte[], int, byte[]> WriteValue,
     Func<byte[], bool>? Recognises = null,
-    Func<ModelInfo, bool>? AppliesTo = null)
+    Func<ModelInfo, bool>? AppliesTo = null,
+    bool PreservesOtherBytes = false)
 {
     /// <summary>
     /// Whether this setting is for the connected model at all. Some settings are one thing on one
@@ -70,7 +71,7 @@ public sealed record SettingDescriptor(
     /// for nothing — and one more chance for a bad moment on the link to take the connection down
     /// on the way to ticking a checkbox.
     /// </remarks>
-    public bool OwnsPacket => PacketBytes == 1;
+    public bool OwnsPacket => !PreservesOtherBytes && PacketBytes == 1;
 
     public int Clamp(int value) => Math.Clamp(value, Minimum, Maximum);
 

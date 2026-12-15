@@ -78,6 +78,20 @@ public sealed class CapabilityMap
         new(EventId.ConnectionDestinationMode, 1),
     ];
 
+    private static readonly Slice[] Part3H9II =
+    [
+        new(EventId.NoiseCancellingStartupMode, 1),
+        new(EventId.BluetoothStatus, 2),
+        new(EventId.BluetoothSoundQuality, 1),
+        new(EventId.BluetoothStartupMode, 1),
+        new(EventId.AutoPowerOff, 2),
+        new(EventId.LedSetting, 1),
+        new(EventId.VoicePromptLanguage, 1),
+        new(EventId.Guidance, 1),
+        new(EventId.ConnectionDestinationMode, 1),
+        new(EventId.MicAttachedStatus, 1),
+    ];
+
     /// <summary>
     /// The two battery widths the protocol records: six bytes on an earbud model, two on a headset
     /// model. Anything else is a part 1 this build cannot account for.
@@ -110,12 +124,13 @@ public sealed class CapabilityMap
     /// a model whose short parts have been seen (<see cref="AcceptsShortParts"/>); every other model
     /// has to send the whole part, or the part is refused.
     /// </param>
-    public static CapabilityMap Parse(byte[]? part1, byte[]? part2, byte[]? part3, bool shortParts = false)
+    public static CapabilityMap Parse(
+        byte[]? part1, byte[]? part2, byte[]? part3, bool shortParts = false, bool h9IIPart3 = false)
     {
         var map = new CapabilityMap();
         map.TakePart1(part1);
         map.Take(part2, Part2, shortParts: shortParts);
-        map.Take(part3, Part3, shortParts: shortParts);
+        map.Take(part3, h9IIPart3 ? Part3H9II : Part3, shortParts: shortParts);
         return map;
     }
 
@@ -127,6 +142,11 @@ public sealed class CapabilityMap
     /// has looked at what it sends.
     /// </summary>
     public static bool AcceptsShortParts(ModelInfo model) => model.ModelId == ModelInfo.InzoneH9;
+
+    /// <summary>
+    /// True for INZONE H9 II, whose Part 3 is 12 bytes (2-byte AutoPowerOff + trailing MicAttachedStatus).
+    /// </summary>
+    public static bool UsesH9IIPart3(ModelInfo model) => model.ModelId == ModelInfo.InzoneH9II;
 
     /// <summary>True when not one of the three parts could be read, so there is nothing to go on.</summary>
     public bool IsEmpty => _slots.Count == 0;

@@ -113,12 +113,18 @@ public static class FeatureIds
     public const string VoiceGuidance = "voice-guidance";
     public const string VoiceGuidanceLanguage = "voice-guidance-language";
     public const string BluetoothAutoSwitch = "bluetooth-auto-switch";
+    public const string NcStartupMode = "nc-startup-mode";
+    public const string BluetoothStartupMode = "bluetooth-startup-mode";
+    public const string NcToggleOff = "nc-toggle-off";
+    public const string NcToggleNc = "nc-toggle-nc";
+    public const string NcToggleAmb = "nc-toggle-amb";
 
     public static IReadOnlyList<string> All { get; } =
     [
         Balance, Volume, MicMute, MicMuteReadOnly, MicLevel, Battery,
         Sidetone, AmbientMode, AmbientLevel, VoiceFocus,
         AutoPowerOff, AutoPowerOffTime, VoiceGuidance, VoiceGuidanceLanguage, BluetoothAutoSwitch,
+        NcStartupMode, BluetoothStartupMode, NcToggleOff, NcToggleNc, NcToggleAmb,
     ];
 }
 

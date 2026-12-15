@@ -188,6 +188,21 @@ the English value is deliberate; do not trim it, and do not add surrounding punc
   <data name="Settings_VoiceLanguage_Chinese" xml:space="preserve">
     <value>Chinese</value>
   </data>
+  <data name="Settings_NcButtonCycle" xml:space="preserve">
+    <value>Headset NC / Ambient button cycle</value>
+  </data>
+  <data name="Settings_NcStartupMode" xml:space="preserve">
+    <value>Ambient mode at power on</value>
+  </data>
+  <data name="Settings_BluetoothStartupMode" xml:space="preserve">
+    <value>Bluetooth at power on</value>
+  </data>
+  <data name="Settings_StartupOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Settings_StartupLastState" xml:space="preserve">
+    <value>Last used</value>
+  </data>
   <data name="Settings_HotkeyHint" xml:space="preserve">
     <value>Select a row, then press a key combination to assign it. Esc clears one.</value>
   </data>

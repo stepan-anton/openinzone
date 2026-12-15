@@ -332,14 +332,25 @@ public sealed class InzoneDevice : IDisposable
         // be asked who it is gets the strict reading, which is the one that refuses what it does not
         // know rather than guessing at it.
         bool shortParts;
-        try { shortParts = CapabilityMap.AcceptsShortParts(Model); }
-        catch (TimeoutException) { shortParts = false; }
+        bool h9IIPart3;
+        try
+        {
+            var model = Model;
+            shortParts = CapabilityMap.AcceptsShortParts(model);
+            h9IIPart3 = CapabilityMap.UsesH9IIPart3(model);
+        }
+        catch (TimeoutException)
+        {
+            shortParts = false;
+            h9IIPart3 = false;
+        }
 
         return CapabilityMap.Parse(
             Part(EventId.AllFunctionSettingsPart1),
             Part(EventId.AllFunctionSettingsPart2),
             Part(EventId.AllFunctionSettingsPart3),
-            shortParts);
+            shortParts,
+            h9IIPart3);
     }
 
     // ---- Status --------------------------------------------------------------

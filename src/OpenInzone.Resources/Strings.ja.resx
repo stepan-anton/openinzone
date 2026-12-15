@@ -184,6 +184,21 @@
   <data name="Settings_VoiceLanguage_Chinese" xml:space="preserve">
     <value>中国語</value>
   </data>
+  <data name="Settings_NcButtonCycle" xml:space="preserve">
+    <value>NC / アンビエントボタンの切り替え</value>
+  </data>
+  <data name="Settings_NcStartupMode" xml:space="preserve">
+    <value>電源オン時のアンビエント設定</value>
+  </data>
+  <data name="Settings_BluetoothStartupMode" xml:space="preserve">
+    <value>電源オン時の Bluetooth</value>
+  </data>
+  <data name="Settings_StartupOn" xml:space="preserve">
+    <value>オン</value>
+  </data>
+  <data name="Settings_StartupLastState" xml:space="preserve">
+    <value>前回の状態</value>
+  </data>
   <data name="Settings_HotkeyHint" xml:space="preserve">
     <value>行を押してからキーの組み合わせを押すと割り当てます。Esc で解除。</value>
   </data>

@@ -78,11 +78,13 @@ public partial class App : System.Windows.Application
             _tray?.ShowBalloon(Strings.App_CannotConnectTitle, message));
 
         _headset.StateChanged += (_, state) => Dispatcher.BeginInvoke(() => _tray.Update(state));
+        _headset.SettingsReceived += (_, settings) => Dispatcher.BeginInvoke(() => _tray.UpdateSettings(settings));
+        _tray.AmbientModeRequested += (_, mode) => _headset?.SetSetting("ambient-mode", mode);
         _tray.ExitRequested += (_, _) => Shutdown();
 
-        _flyout = new FlyoutWindow(_headset);
         _tray.LeftClicked += (_, _) => Dispatcher.Invoke(() =>
         {
+            _flyout ??= new FlyoutWindow(_headset, _tray.CurrentAmbientMode);
             if (_flyout.IsVisible) _flyout.HideAndFlush();
             else _flyout.ShowNearTray();
         });

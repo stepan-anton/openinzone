@@ -46,6 +46,11 @@ public static class SettingCatalogue
     public const string VoiceGuidance = "voice-guidance";
     public const string VoiceGuidanceLanguage = "voice-guidance-language";
     public const string BluetoothAutoSwitch = "bluetooth-auto-switch";
+    public const string NcStartupMode = "nc-startup-mode";
+    public const string BluetoothStartupMode = "bluetooth-startup-mode";
+    public const string NcToggleOff = "nc-toggle-off";
+    public const string NcToggleNc = "nc-toggle-nc";
+    public const string NcToggleAmb = "nc-toggle-amb";
 
     public static IReadOnlyList<SettingDescriptor> All { get; } =
     [
@@ -57,21 +62,24 @@ public static class SettingCatalogue
 
         Range(Sidetone, EventId.SidetoneVolume, minimum: 0, maximum: 10, index: 0, packetBytes: 2),
 
-        // The same byte, drawn two ways. INZONE Buds has an on/off switch for it (0x0F is on). An INZONE
-        // H9 holds a number of minutes in it, which INZONE Hub offers as a choice; on any other model
-        // the byte has not been checked, so it stays the cautious toggle that hides itself unless
-        // it reads 00 or 0F.
+        // The same byte, drawn two ways. INZONE Buds has an on/off switch for it (0x0F is on).
+        // INZONE H9 (1 byte) and INZONE H9 II (2 bytes: [minutes, lastSettingTime]) hold a number
+        // of minutes in byte 0, which INZONE Hub offers as a choice.
         Toggle(AutoPowerOff, EventId.AutoPowerOff, index: 0, packetBytes: 1, onValue: AutoPowerOffOn,
-            appliesTo: model => model.ModelId != ModelInfo.InzoneH9),
+            appliesTo: model => model.ModelId is not (ModelInfo.InzoneH9 or ModelInfo.InzoneH9II)),
         Minutes(AutoPowerOffTime, EventId.AutoPowerOff, AutoPowerOffMinutes,
-            appliesTo: model => model.ModelId == ModelInfo.InzoneH9),
+            appliesTo: model => model.ModelId is ModelInfo.InzoneH9 or ModelInfo.InzoneH9II),
         // 0x8E is in none of the map's parts, so it is asked for on its own. INZONE Hub shows it for
-        // INZONE Buds only, and an H9 never answers: not asking is what keeps a timeout out of every
-        // reading. Left to be asked for on every other model, as before.
+        // INZONE Buds only, and H9 / H9 II never answer: not asking keeps a timeout out of every reading.
         Toggle(BluetoothAutoSwitch, EventId.IncomingPermission, index: 0, packetBytes: 1,
-            appliesTo: model => model.ModelId != ModelInfo.InzoneH9),
+            appliesTo: model => model.ModelId is not (ModelInfo.InzoneH9 or ModelInfo.InzoneH9II)),
         Toggle(VoiceGuidance, EventId.Guidance, index: 0, packetBytes: 1),
         Choice(VoiceGuidanceLanguage, EventId.VoicePromptLanguage, maximum: 2, index: 0, packetBytes: 1),
+        Choice(NcStartupMode, EventId.NoiseCancellingStartupMode, maximum: 3, index: 0, packetBytes: 1),
+        Choice(BluetoothStartupMode, EventId.BluetoothStartupMode, maximum: 2, index: 0, packetBytes: 1),
+        Toggle(NcToggleOff, EventId.NoiseCancellingToggle, index: 0, packetBytes: 3),
+        Toggle(NcToggleNc, EventId.NoiseCancellingToggle, index: 1, packetBytes: 3),
+        Toggle(NcToggleAmb, EventId.NoiseCancellingToggle, index: 2, packetBytes: 3),
     ];
 
     public static SettingDescriptor? ById(string id) =>
@@ -106,14 +114,28 @@ public static class SettingCatalogue
             appliesTo);
 
     /// <summary>
-    /// A one-byte choice whose values are the headset's own numbers, not 0, 1, 2. A byte that is not
-    /// one of <paramref name="allowed"/> is not recognised, so it is neither shown nor written.
+    /// A choice whose values are the headset's own minute numbers. On INZONE H9 the packet is 1 byte
+    /// ([minutes]); on INZONE H9 II it is 2 bytes ([minutes, lastSettingTime]). Reading the current
+    /// packet first preserves whichever length the connected headset uses.
     /// </summary>
     private static SettingDescriptor Minutes(
         string id, EventId eventId, int[] allowed, Func<ModelInfo, bool> appliesTo) =>
         new(id, eventId, SettingKind.Choice, allowed.Min(), allowed.Max(), 1,
             param => SettingDescriptor.At(param, 0),
-            (param, value) => SettingDescriptor.Replacing(param, 0, (byte)value),
+            (param, value) =>
+            {
+                if (param.Length >= 2)
+                {
+                    byte last = value == 0
+                        ? (param[1] != 0 ? param[1] : (byte)5)
+                        : (byte)value;
+                    var next = SettingDescriptor.Replacing(param, 0, (byte)value);
+                    next[1] = last;
+                    return next;
+                }
+                return SettingDescriptor.Replacing(param, 0, (byte)value);
+            },
             param => allowed.Contains(SettingDescriptor.At(param, 0)),
-            appliesTo);
+            appliesTo,
+            PreservesOtherBytes: true);
 }
