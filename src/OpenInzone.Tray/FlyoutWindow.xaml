@@ -124,17 +124,23 @@
       <Grid x:Name="QuickRow" Margin="0,8,0,0">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
-          <ColumnDefinition Width="*" /><ColumnDefinition Width="6" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Button x:Name="EqButton" Grid.Column="0" Content="EQ: Flat" Style="{StaticResource ModeButton}"
-                Padding="4,5" FontSize="11" Visibility="Collapsed"
-                ToolTip="Equalizer APO preset (Flat / FPS1 / Bass / Music)" />
-        <Button x:Name="SidetoneButton" Grid.Column="2" Content="ST: --" Style="{StaticResource ModeButton}"
-                Padding="4,5" FontSize="11" Visibility="Collapsed"
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" /><RowDefinition Height="6" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Button x:Name="EqButton" Grid.Row="0" Grid.Column="0" Content="Game EQ: Flat" Style="{StaticResource ModeButton}"
+                Padding="6,5" FontSize="11" Visibility="Collapsed"
+                ToolTip="Equalizer APO — INZONE H9 II Game (Flat / FPS1 / Bass / Music)" />
+        <Button x:Name="ChatEqButton" Grid.Row="0" Grid.Column="2" Content="Chat EQ: Flat" Style="{StaticResource ModeButton}"
+                Padding="6,5" FontSize="11" Visibility="Collapsed"
+                ToolTip="Equalizer APO — INZONE H9 II Chat (Flat / Voice / Warm / FPS1)" />
+        <Button x:Name="SidetoneButton" Grid.Row="2" Grid.Column="0" Content="Sidetone: --" Style="{StaticResource ModeButton}"
+                Padding="6,5" FontSize="11" Visibility="Collapsed"
                 ToolTip="{x:Static res:Strings.Settings_Sidetone}" />
-        <Button x:Name="MicNrButton" Grid.Column="4" Content="Mic NR: ON" Style="{StaticResource ModeButton}"
-                Padding="4,5" FontSize="11" Visibility="Collapsed"
+        <Button x:Name="MicNrButton" Grid.Row="2" Grid.Column="2" Content="Mic NR: ON" Style="{StaticResource ModeButton}"
+                Padding="6,5" FontSize="11" Visibility="Collapsed"
                 ToolTip="RNNoise microphone noise suppression (Equalizer APO)" />
       </Grid>
 

@@ -23,16 +23,28 @@ public partial class FlyoutWindow : Window
     private const int AmbientModeAmbientSound = 2;
     private const string MicRnnoiseConfigPath = @"C:\Program Files\EqualizerAPO\config\mic_rnnoise.txt";
     private const string GameEqConfigPath = @"C:\Program Files\EqualizerAPO\config\game_eq.txt";
+    private const string ChatEqConfigPath = @"C:\Program Files\EqualizerAPO\config\chat_eq.txt";
 
     private sealed record EqPreset(string Name, double PreampDb, string? GraphicEq);
 
-    private static readonly EqPreset[] EqPresets =
+    private static readonly EqPreset[] GameEqPresets =
     [
         new("Flat", 0, null),
         // Exact Sony INZONE H9 II FPS1 curve from INZONE Hub APO profile
         new("FPS1", -3.0, "31.5 -6; 63 -2; 125 2; 250 3; 500 2; 1000 0; 2000 2; 4000 3; 8000 1; 16000 -2"),
         new("Bass", -5.0, "31.5 5; 63 5; 125 3; 250 1; 500 0; 1000 0; 2000 1; 4000 2; 8000 2; 16000 2"),
         new("Music", -3.0, "31.5 3; 63 3; 125 1; 250 0; 500 -1; 1000 0; 2000 1; 4000 2; 8000 3; 16000 2"),
+    ];
+
+    private static readonly EqPreset[] ChatEqPresets =
+    [
+        new("Flat", 0, null),
+        // Clear voice intelligibility for Discord / calls: trim sub-bass rumble, lift 1-4 kHz presence
+        new("Voice", -3.0, "31.5 -4; 63 -3; 125 -1; 250 0; 500 1; 1000 2; 2000 3; 4000 2.5; 8000 1; 16000 0"),
+        // Warm, natural vocal balance for long calls and podcasts
+        new("Warm", -2.5, "31.5 1; 63 2; 125 2; 250 1.5; 500 0; 1000 1; 2000 2; 4000 1.5; 8000 1; 16000 0"),
+        // Same Sony FPS1 curve if listening to games/streams on Chat channel
+        new("FPS1", -3.0, "31.5 -6; 63 -2; 125 2; 250 3; 500 2; 1000 0; 2000 2; 4000 3; 8000 1; 16000 -2"),
     ];
 
     private static readonly SolidColorBrush IdleBg = Freeze(0x2B, 0x2E, 0x33);
@@ -86,7 +98,8 @@ public partial class FlyoutWindow : Window
         AmbientButton.Click += (_, _) => SetAmbientMode(AmbientModeAmbientSound);
         AmbientOffButton.Click += (_, _) => SetAmbientMode(AmbientModeOff);
         PinButton.Click += (_, _) => TogglePin();
-        EqButton.Click += (_, _) => CycleEqPreset();
+        EqButton.Click += (_, _) => CycleEqPreset(GameEqConfigPath, "INZONE H9 II - Game", GameEqPresets, RenderGameEqPreset);
+        ChatEqButton.Click += (_, _) => CycleEqPreset(ChatEqConfigPath, "INZONE H9 II - Chat", ChatEqPresets, RenderChatEqPreset);
         SidetoneButton.Click += (_, _) => ToggleSidetone();
         MicNrButton.Click += (_, _) => ToggleMicNoiseSuppression();
 
@@ -95,7 +108,11 @@ public partial class FlyoutWindow : Window
         _headset.CapabilitiesReceived += (_, _) => Dispatcher.BeginInvoke(ShowWhatTheModelHas);
         Deactivated += (_, _) =>
         {
-            if (!_pinned && !_dragging) Hide();
+            if (!_pinned && !_dragging)
+            {
+                Hide();
+                Dispatcher.BeginInvoke(NativeMethods.TrimWorkingSet, DispatcherPriority.ApplicationIdle);
+            }
         };
 
         ShowWhatTheModelHas();
@@ -103,7 +120,8 @@ public partial class FlyoutWindow : Window
         RenderAmbientMode();
         RenderSidetone();
         RenderPinState();
-        RenderEqPreset();
+        RenderGameEqPreset();
+        RenderChatEqPreset();
         RenderMicNoiseSuppression();
     }
 
@@ -186,19 +204,19 @@ public partial class FlyoutWindow : Window
         if (!show) return;
 
         bool on = _sidetone > 0;
-        SidetoneButton.Content = on ? $"ST: {_sidetone}" : "ST: Off";
+        SidetoneButton.Content = on ? $"Sidetone: {_sidetone}" : "Sidetone: Off";
         StyleModeButton(SidetoneButton, on, AmbientBg, AmbientBorder);
     }
 
-    private void CycleEqPreset()
+    private static void CycleEqPreset(string configPath, string deviceName, EqPreset[] presets, Action render)
     {
         try
         {
-            if (!File.Exists(GameEqConfigPath)) return;
-            int current = ReadCurrentEqIndex();
-            int next = (current + 1) % EqPresets.Length;
-            WriteEqPreset(EqPresets[next]);
-            RenderEqPreset();
+            if (!File.Exists(configPath)) return;
+            int current = ReadCurrentEqIndex(configPath, presets);
+            int next = (current + 1) % presets.Length;
+            WriteEqPreset(configPath, deviceName, presets[next]);
+            render();
         }
         catch
         {
@@ -206,35 +224,45 @@ public partial class FlyoutWindow : Window
         }
     }
 
-    private void RenderEqPreset()
+    private void RenderGameEqPreset()
     {
-        if (!File.Exists(GameEqConfigPath))
+        RenderEqButton(EqButton, GameEqConfigPath, "Game EQ", GameEqPresets);
+    }
+
+    private void RenderChatEqPreset()
+    {
+        RenderEqButton(ChatEqButton, ChatEqConfigPath, "Chat EQ", ChatEqPresets);
+    }
+
+    private void RenderEqButton(System.Windows.Controls.Button button, string configPath, string label, EqPreset[] presets)
+    {
+        if (!File.Exists(configPath))
         {
-            EqButton.Visibility = Visibility.Collapsed;
+            button.Visibility = Visibility.Collapsed;
             UpdateQuickRowVisibility();
             return;
         }
 
-        int index = ReadCurrentEqIndex();
-        var preset = EqPresets[index];
-        EqButton.Visibility = Visibility.Visible;
-        EqButton.Content = $"EQ: {preset.Name}";
-        StyleModeButton(EqButton, index > 0, EqBg, EqBorder);
+        int index = ReadCurrentEqIndex(configPath, presets);
+        var preset = presets[index];
+        button.Visibility = Visibility.Visible;
+        button.Content = $"{label}: {preset.Name}";
+        StyleModeButton(button, index > 0, EqBg, EqBorder);
         UpdateQuickRowVisibility();
     }
 
-    private static int ReadCurrentEqIndex()
+    private static int ReadCurrentEqIndex(string configPath, EqPreset[] presets)
     {
         try
         {
-            foreach (string line in File.ReadLines(GameEqConfigPath))
+            foreach (string line in File.ReadLines(configPath))
             {
                 string trimmed = line.Trim();
                 if (trimmed.StartsWith("# EQ:", StringComparison.OrdinalIgnoreCase))
                 {
                     string name = trimmed[5..].Trim();
-                    for (int i = 0; i < EqPresets.Length; i++)
-                        if (string.Equals(EqPresets[i].Name, name, StringComparison.OrdinalIgnoreCase))
+                    for (int i = 0; i < presets.Length; i++)
+                        if (string.Equals(presets[i].Name, name, StringComparison.OrdinalIgnoreCase))
                             return i;
                 }
             }
@@ -243,14 +271,14 @@ public partial class FlyoutWindow : Window
         return 0;
     }
 
-    private static void WriteEqPreset(EqPreset preset)
+    private static void WriteEqPreset(string configPath, string deviceName, EqPreset preset)
     {
         var lines = new List<string>
         {
             "# Managed by OpenInzone EQ preset toggle",
             $"# EQ: {preset.Name}",
             "Stage: post-mix",
-            "Device: INZONE H9 II - Game",
+            $"Device: {deviceName}",
         };
         if (preset.GraphicEq is not null)
         {
@@ -258,12 +286,13 @@ public partial class FlyoutWindow : Window
                 "Preamp: {0:0.#} dB", preset.PreampDb));
             lines.Add($"GraphicEQ: {preset.GraphicEq}");
         }
-        File.WriteAllLines(GameEqConfigPath, lines);
+        File.WriteAllLines(configPath, lines);
     }
 
     private void UpdateQuickRowVisibility()
     {
         bool any = EqButton.Visibility == Visibility.Visible
+                   || ChatEqButton.Visibility == Visibility.Visible
                    || SidetoneButton.Visibility == Visibility.Visible
                    || MicNrButton.Visibility == Visibility.Visible;
         QuickRow.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
@@ -463,7 +492,8 @@ public partial class FlyoutWindow : Window
     {
         _headset.Refresh();
         if (!_ambientMode.HasValue || !_sidetone.HasValue) _headset.RequestSettings();
-        RenderEqPreset();
+        RenderGameEqPreset();
+        RenderChatEqPreset();
         RenderMicNoiseSuppression();
         RenderAmbientMode();
         RenderSidetone();
@@ -539,6 +569,7 @@ public partial class FlyoutWindow : Window
     {
         Flush();
         Hide();
+        Dispatcher.BeginInvoke(NativeMethods.TrimWorkingSet, DispatcherPriority.ApplicationIdle);
     }
 
     protected override void OnDeactivated(EventArgs e)

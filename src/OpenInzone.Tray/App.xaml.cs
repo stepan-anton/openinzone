@@ -6,6 +6,7 @@ using System.Windows;
 using OpenInzone.Control;
 using OpenInzone.Ipc;
 using OpenInzone.Resources;
+using OpenInzone.Tray.Native;
 
 namespace OpenInzone.Tray;
 
@@ -101,6 +102,11 @@ public partial class App : System.Windows.Application
         _tray.SettingsRequested += (_, _) => Dispatcher.Invoke(() => OpenSettings());
 
         if (ScoopUpdater.Current is { } scoop) FollowScoopUpdates(scoop);
+
+        _ = Task.Delay(3000, _stopping.Token).ContinueWith(
+            _ => Dispatcher.BeginInvoke(NativeMethods.TrimWorkingSet,
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle),
+            TaskContinuationOptions.OnlyOnRanToCompletion);
     }
 
     /// <summary>
@@ -159,6 +165,8 @@ public partial class App : System.Windows.Application
             // back.
             if (Environment.ProcessPath is { } executable) Restart(executable);
         };
+        _settings.Closed += (_, _) => Dispatcher.BeginInvoke(
+            NativeMethods.TrimWorkingSet, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         _settings.Show();
         BringToFront(_settings);
 
