@@ -57,10 +57,15 @@
     <StackPanel>
       <Grid Margin="0,0,0,12">
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <TextBlock x:Name="ModelText" Text="{x:Static res:Strings.Flyout_NotConnected}" FontSize="13" Opacity="0.7" />
-        <Button x:Name="PinButton" Grid.Column="1" Content="Pin" Style="{StaticResource ModeButton}"
+        <Border x:Name="BtBadge" Grid.Column="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0"
+                Background="#FF075985" BorderBrush="#FF38BDF8" BorderThickness="1"
+                VerticalAlignment="Center" Visibility="Collapsed">
+          <TextBlock x:Name="BtBadgeText" Text="BT" FontSize="10" FontWeight="SemiBold" Foreground="#FFFFFFFF" />
+        </Border>
+        <Button x:Name="PinButton" Grid.Column="2" Content="Pin" Style="{StaticResource ModeButton}"
                 Padding="8,2" FontSize="11" ToolTip="Keep window open while moving" />
       </Grid>
 

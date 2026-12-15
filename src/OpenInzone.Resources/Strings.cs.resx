@@ -58,6 +58,48 @@
   <data name="Tray_Sidetone" xml:space="preserve">
     <value>Příposlech (Sidetone)</value>
   </data>
+  <data name="Flyout_BtConnected" xml:space="preserve">
+    <value>Bluetooth připojeno</value>
+  </data>
+  <data name="Flyout_BtStandby" xml:space="preserve">
+    <value>Bluetooth zapnuto (pohotovost)</value>
+  </data>
+  <data name="Settings_Firmware" xml:space="preserve">
+    <value>Firmware: {0}</value>
+  </data>
+  <data name="Settings_Tab_Audio" xml:space="preserve">
+    <value>EQ &amp; Audio</value>
+  </data>
+  <data name="Settings_ApoStatusHeader" xml:space="preserve">
+    <value>Stav Equalizer APO</value>
+  </data>
+  <data name="Settings_ApoActive" xml:space="preserve">
+    <value>Aktivní</value>
+  </data>
+  <data name="Settings_ApoInactive" xml:space="preserve">
+    <value>Neaktivní (zapni v Device Selector)</value>
+  </data>
+  <data name="Settings_ApoNotFound" xml:space="preserve">
+    <value>Zařízení nepřipojeno</value>
+  </data>
+  <data name="Settings_OpenDeviceSelector" xml:space="preserve">
+    <value>Otevřít Device Selector</value>
+  </data>
+  <data name="Settings_RefreshApo" xml:space="preserve">
+    <value>Obnovit</value>
+  </data>
+  <data name="Settings_Kotelnikov" xml:space="preserve">
+    <value>TDR Kotelnikov kompresor (Game)</value>
+  </data>
+  <data name="Settings_EqHeader" xml:space="preserve">
+    <value>10pásmový ekvalizér (Equalizer APO)</value>
+  </data>
+  <data name="Settings_EqResetFlat" xml:space="preserve">
+    <value>Reset Flat</value>
+  </data>
+  <data name="Settings_EqHint" xml:space="preserve">
+    <value>Posunutí libovolného pásma okamžitě uloží a aplikuje vlastní profil Custom s automatickým preampem proti zkreslení.</value>
+  </data>
   <data name="App_CannotConnectTitle" xml:space="preserve">
     <value>Sluchátka nejsou dostupná</value>
   </data>

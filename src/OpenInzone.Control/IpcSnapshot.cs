@@ -35,7 +35,10 @@ public static class IpcSnapshot
             Right: state.Battery.Right.Percent,
             Case: state.Battery.Case.Percent,
             HasSeparateBuds: state.Battery.HasSeparateBuds),
-        MicAttached: state.MicAttached);
+        MicAttached: state.MicAttached,
+        BluetoothOn: state.BluetoothOn,
+        BluetoothConnected: state.BluetoothConnected,
+        FirmwareVersion: state.FirmwareVersion);
 
     /// <summary>
     /// The device's own answers, unparsed, for a client that speaks the protocol.
@@ -63,7 +66,11 @@ public static class IpcSnapshot
     /// What one connection to a headset says: the settings it carries, and what it has at all.
     /// </summary>
     public sealed record DeviceReading(
-        IReadOnlyList<SettingValue> Settings, DeviceCapabilities Capabilities, bool? MicAttached = null);
+        IReadOnlyList<SettingValue> Settings,
+        DeviceCapabilities Capabilities,
+        bool? MicAttached = null,
+        bool? BluetoothOn = null,
+        bool? BluetoothConnected = null);
 
     /// <summary>
     /// Panel features and the id whose slot in the map answers for them.
@@ -130,11 +137,23 @@ public static class IpcSnapshot
         // question for Windows rather than for the map.
         features.AddRange(Features(map, device.Microphone is not null, device.Model.AcceptsMicMute));
 
-        bool? micAttached = map.Present(EventId.MicAttachedStatus) == true && map.Slot(EventId.MicAttachedStatus) is { Length: >= 1 } micSlot
+        bool? micAttached = map.Present(EventId.MicAttachedStatus) == true
+                            && map.Slot(EventId.MicAttachedStatus) is { Length: >= 1 } micSlot
+                            && !Unknown.Is(micSlot[0])
             ? micSlot[0] != 0
             : null;
 
-        return new DeviceReading(settings, new DeviceCapabilities(features), micAttached);
+        bool? btOn = null;
+        bool? btConnected = null;
+        if (map.Present(EventId.BluetoothStatus) == true
+            && map.Slot(EventId.BluetoothStatus) is { Length: >= 2 } btSlot
+            && !Unknown.Is(btSlot[0]))
+        {
+            btOn = btSlot[0] != 0;
+            if (!Unknown.Is(btSlot[1])) btConnected = btSlot[1] != 0;
+        }
+
+        return new DeviceReading(settings, new DeviceCapabilities(features), micAttached, btOn, btConnected);
     }
 
     /// <summary>

@@ -216,7 +216,10 @@ public sealed record DeviceSnapshot(
     [property: JsonPropertyName("micLevel")] int MicLevel,
     [property: JsonPropertyName("micLevelAvailable")] bool MicLevelAvailable,
     [property: JsonPropertyName("battery")] BatterySnapshot Battery,
-    [property: JsonPropertyName("micAttached")] bool? MicAttached = null)
+    [property: JsonPropertyName("micAttached")] bool? MicAttached = null,
+    [property: JsonPropertyName("bluetoothOn")] bool? BluetoothOn = null,
+    [property: JsonPropertyName("bluetoothConnected")] bool? BluetoothConnected = null,
+    [property: JsonPropertyName("firmwareVersion")] string? FirmwareVersion = null)
 {
     /// <summary>What a client shows before the tray has said anything.</summary>
     public static DeviceSnapshot Disconnected { get; } =

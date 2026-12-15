@@ -58,6 +58,48 @@
   <data name="Tray_Sidetone" xml:space="preserve">
     <value>Sidetone</value>
   </data>
+  <data name="Flyout_BtConnected" xml:space="preserve">
+    <value>Bluetooth connected</value>
+  </data>
+  <data name="Flyout_BtStandby" xml:space="preserve">
+    <value>Bluetooth on (standby)</value>
+  </data>
+  <data name="Settings_Firmware" xml:space="preserve">
+    <value>Firmware: {0}</value>
+  </data>
+  <data name="Settings_Tab_Audio" xml:space="preserve">
+    <value>EQ &amp; Audio</value>
+  </data>
+  <data name="Settings_ApoStatusHeader" xml:space="preserve">
+    <value>Equalizer APO hook status</value>
+  </data>
+  <data name="Settings_ApoActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Settings_ApoInactive" xml:space="preserve">
+    <value>Not hooked (enable in Device Selector)</value>
+  </data>
+  <data name="Settings_ApoNotFound" xml:space="preserve">
+    <value>Device not connected</value>
+  </data>
+  <data name="Settings_OpenDeviceSelector" xml:space="preserve">
+    <value>Open Device Selector</value>
+  </data>
+  <data name="Settings_RefreshApo" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Settings_Kotelnikov" xml:space="preserve">
+    <value>TDR Kotelnikov compressor (Game)</value>
+  </data>
+  <data name="Settings_EqHeader" xml:space="preserve">
+    <value>10-band Graphic EQ (Equalizer APO)</value>
+  </data>
+  <data name="Settings_EqResetFlat" xml:space="preserve">
+    <value>Reset Flat</value>
+  </data>
+  <data name="Settings_EqHint" xml:space="preserve">
+    <value>Moving any slider saves and applies live as Custom with automatic anti-clipping preamp.</value>
+  </data>
   <data name="App_CannotConnectTitle" xml:space="preserve">
     <value>Cannot reach the headset</value>
   </data>

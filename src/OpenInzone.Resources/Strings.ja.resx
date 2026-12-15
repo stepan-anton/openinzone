@@ -58,6 +58,48 @@
   <data name="Tray_Sidetone" xml:space="preserve">
     <value>サイドトーン</value>
   </data>
+  <data name="Flyout_BtConnected" xml:space="preserve">
+    <value>Bluetooth 接続中</value>
+  </data>
+  <data name="Flyout_BtStandby" xml:space="preserve">
+    <value>Bluetooth オン (待機中)</value>
+  </data>
+  <data name="Settings_Firmware" xml:space="preserve">
+    <value>ファームウェア: {0}</value>
+  </data>
+  <data name="Settings_Tab_Audio" xml:space="preserve">
+    <value>EQ &amp; オーディオ</value>
+  </data>
+  <data name="Settings_ApoStatusHeader" xml:space="preserve">
+    <value>Equalizer APO 状態</value>
+  </data>
+  <data name="Settings_ApoActive" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="Settings_ApoInactive" xml:space="preserve">
+    <value>未適用 (Device Selector で有効化)</value>
+  </data>
+  <data name="Settings_ApoNotFound" xml:space="preserve">
+    <value>デバイス未接続</value>
+  </data>
+  <data name="Settings_OpenDeviceSelector" xml:space="preserve">
+    <value>Device Selector を開く</value>
+  </data>
+  <data name="Settings_RefreshApo" xml:space="preserve">
+    <value>更新</value>
+  </data>
+  <data name="Settings_Kotelnikov" xml:space="preserve">
+    <value>TDR Kotelnikov コンプレッサー (Game)</value>
+  </data>
+  <data name="Settings_EqHeader" xml:space="preserve">
+    <value>10バンド EQ (Equalizer APO)</value>
+  </data>
+  <data name="Settings_EqResetFlat" xml:space="preserve">
+    <value>Flat に戻す</value>
+  </data>
+  <data name="Settings_EqHint" xml:space="preserve">
+    <value>スライダーを動かすと自動でクリッピング防止プリアンプ付き Custom として即時適用されます。</value>
+  </data>
   <data name="App_CannotConnectTitle" xml:space="preserve">
     <value>ヘッドセットに接続できません</value>
   </data>

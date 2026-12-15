@@ -263,6 +263,8 @@ public sealed class DeviceController : IDeviceActions, IDisposable
         bool micLevelAvailable = device.Microphone is not null;
         if (micLevelAvailable) micLevel = device.GetMicLevel();
 
+        string? firmware = ReadFirmwareVersion(device);
+
         Publish(new DeviceState(
             Connected: true,
             ModelName: device.GetModelInfo().Name,
@@ -271,7 +273,8 @@ public sealed class DeviceController : IDeviceActions, IDisposable
             Mic: device.GetMicVolume(),
             MicLevel: micLevel,
             MicLevelAvailable: micLevelAvailable,
-            Battery: device.GetBattery()));
+            Battery: device.GetBattery(),
+            FirmwareVersion: firmware));
 
         // Asked once per connection, and asked of the headset rather than assumed: the three parts
         // it publishes say what it has, where probing setting by setting can only say what did not
@@ -434,8 +437,15 @@ public sealed class DeviceController : IDeviceActions, IDisposable
     private void Announce(IpcSnapshot.DeviceReading reading, long readGeneration)
     {
         Capabilities = reading.Capabilities;
-        if (reading.MicAttached is not null)
-            Mutate(state => state with { MicAttached = reading.MicAttached });
+        if (reading.MicAttached is not null || reading.BluetoothOn is not null || reading.BluetoothConnected is not null)
+        {
+            Mutate(state => state with
+            {
+                MicAttached = reading.MicAttached ?? state.MicAttached,
+                BluetoothOn = reading.BluetoothOn ?? state.BluetoothOn,
+                BluetoothConnected = reading.BluetoothConnected ?? state.BluetoothConnected,
+            });
+        }
         try { CapabilitiesRead?.Invoke(this, reading.Capabilities); }
         catch { /* a misbehaving subscriber must not kill the worker */ }
 
@@ -446,6 +456,27 @@ public sealed class DeviceController : IDeviceActions, IDisposable
     {
         try { SettingsRead?.Invoke(this, settings); }
         catch { /* a misbehaving subscriber must not kill the reader or worker */ }
+    }
+
+    private static string? ReadFirmwareVersion(InzoneDevice device)
+    {
+        try
+        {
+            byte[] fw = device.Session.Get(EventId.FirmwareVersion, 350);
+            if (fw.Length >= 8)
+            {
+                string a = $"{fw[0]}.{fw[1]}.{fw[2]}.{fw[3]}";
+                string b = $"{fw[4]}.{fw[5]}.{fw[6]}.{fw[7]}";
+                return a == b ? a : $"{a} / {b}";
+            }
+            if (fw.Length >= 4)
+                return $"{fw[0]}.{fw[1]}.{fw[2]}.{fw[3]}";
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     // ---- IDeviceActions ------------------------------------------------------

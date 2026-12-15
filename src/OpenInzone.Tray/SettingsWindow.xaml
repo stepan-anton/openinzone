@@ -150,7 +150,9 @@
         <!-- Each part of this names the setting it is for; SettingsWindow's binder does the rest. -->
         <StackPanel x:Name="DevicePanel" Margin="6,12,14,0" IsEnabled="False">
           <TextBlock x:Name="DeviceStatusText" Foreground="{StaticResource Quiet}" FontSize="12"
-                     Margin="0,0,0,12" Text="{x:Static res:Strings.Settings_DeviceQuerying}" />
+                     Margin="0,0,0,4" Text="{x:Static res:Strings.Settings_DeviceQuerying}" />
+          <TextBlock x:Name="FirmwareText" Foreground="{StaticResource Quiet}" FontSize="11"
+                     Margin="0,0,0,10" Visibility="Collapsed" />
 
           <TextBlock Text="{x:Static res:Strings.Settings_Ambient}" FontSize="13" tray:Setting.Id="ambient-mode" />
           <StackPanel x:Name="AmbientGroup" Margin="0,8,0,0" tray:Setting.Id="ambient-mode">
@@ -254,6 +256,39 @@
               <ComboBoxItem Content="{x:Static res:Strings.Settings_VoiceLanguage_Chinese}" Tag="2" />
             </ComboBox>
           </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <TabItem x:Name="AudioTab" Header="{x:Static res:Strings.Settings_Tab_Audio}">
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="6,10,12,10">
+          <TextBlock Text="{x:Static res:Strings.Settings_ApoStatusHeader}" FontSize="13" />
+          <StackPanel x:Name="ApoStatusPanel" Margin="0,6,0,0" />
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Button x:Name="OpenDeviceSelectorButton" Content="{x:Static res:Strings.Settings_OpenDeviceSelector}" />
+            <Button x:Name="RefreshApoButton" Content="{x:Static res:Strings.Settings_RefreshApo}" Margin="8,0,0,0" />
+          </StackPanel>
+
+          <CheckBox x:Name="KotelnikovBox" Content="{x:Static res:Strings.Settings_Kotelnikov}"
+                    Margin="0,14,0,0" Visibility="Collapsed" />
+
+          <Separator Margin="0,14,0,12" Background="{StaticResource Line}" />
+
+          <TextBlock Text="{x:Static res:Strings.Settings_EqHeader}" FontSize="13" />
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <ComboBox x:Name="EqChannelBox" Width="170" Height="26">
+              <ComboBoxItem Content="Game (INZONE H9 II)" Tag="Game" />
+              <ComboBoxItem Content="Chat (INZONE H9 II)" Tag="Chat" />
+            </ComboBox>
+            <ComboBox x:Name="EqPresetBox" Width="125" Height="26" Margin="8,0,0,0" />
+            <Button x:Name="EqResetButton" Content="{x:Static res:Strings.Settings_EqResetFlat}"
+                    Height="26" Padding="10,0" Margin="8,0,0,0" />
+          </StackPanel>
+
+          <Grid x:Name="EqSlidersGrid" Margin="0,14,0,6" Height="185" />
+          <TextBlock Foreground="{StaticResource Quiet}" FontSize="11"
+                     Text="{x:Static res:Strings.Settings_EqHint}" />
         </StackPanel>
       </ScrollViewer>
     </TabItem>

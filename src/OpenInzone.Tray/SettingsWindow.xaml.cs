@@ -104,6 +104,13 @@ public partial class SettingsWindow : Window
     /// <summary>Every control on the device tab that names a setting, found once as it is built.</summary>
     private readonly List<SettingBinding> _settings = [];
 
+    private readonly System.Windows.Controls.Slider[] _eqSliders = new System.Windows.Controls.Slider[10];
+    private readonly System.Windows.Controls.TextBlock[] _eqValueTexts = new System.Windows.Controls.TextBlock[10];
+    private readonly System.Windows.Threading.DispatcherTimer _eqWriteTimer =
+        new() { Interval = TimeSpan.FromMilliseconds(120) };
+    private bool _loadingEq;
+    private bool _eqWritePending;
+
     // NoUpdate until an on-demand check finds one; that transition is what turns the button from
     // Settings_CheckNow into Settings_UpdateButtonInstall and tells a second click to install
     // rather than check again.
@@ -168,14 +175,11 @@ public partial class SettingsWindow : Window
         // That crashed the window before it could open, and it reached a release, because neither
         // the tests nor the renderer that draws these tabs runs a handler at all.
         AttachDeviceHandlers();
+        AttachAudioTab();
         _showingSettings = false;
 
-        // Asked for once, because a person opening the window is a reason to read the headset
-        // again. A request made while the channel is still coming up can be lost - the daemon may
-        // be starting, or restarting - but that no longer needs asking again until it answers: the
-        // daemon's hello carries the settings it has, and every time a headset connects it pushes
-        // them to every client, so the tab hears them either way.
         _headset.StateChanged += OnHeadsetStateChanged;
+        UpdateFirmwareText(_headset.State);
         _headset.RequestSettings();
     }
 
@@ -394,6 +398,7 @@ public partial class SettingsWindow : Window
     {
         EndCapture();
         FlushSettingWrites();
+        FlushEqWrite();
         _headset.SettingsReceived -= OnSettingsReceived;
         _headset.StateChanged -= OnHeadsetStateChanged;
         base.OnClosed(e);
@@ -714,8 +719,252 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void OnHeadsetStateChanged(object? sender, DeviceSnapshot state)
     {
-        if (!state.Connected) Dispatcher.BeginInvoke(() => ShowSettings([]));
+        Dispatcher.BeginInvoke(() =>
+        {
+            UpdateFirmwareText(state);
+            if (!state.Connected) ShowSettings([]);
+        });
     }
+
+    private void UpdateFirmwareText(DeviceSnapshot state)
+    {
+        if (state.Connected && !string.IsNullOrWhiteSpace(state.FirmwareVersion))
+        {
+            FirmwareText.Text = string.Format(Strings.Settings_Firmware, state.FirmwareVersion);
+            FirmwareText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            FirmwareText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    // ---- EQ & Equalizer APO tab ---------------------------------------------------------------
+
+    private EqChannel SelectedEqChannel =>
+        EqChannelBox.SelectedItem is System.Windows.Controls.ComboBoxItem item && (string?)item.Tag == "Chat"
+            ? EqChannel.Chat
+            : EqChannel.Game;
+
+    private void AttachAudioTab()
+    {
+        BuildEqSliders();
+        _eqWriteTimer.Tick += (_, _) => FlushEqWrite();
+
+        OpenDeviceSelectorButton.IsEnabled = EqualizerApoManager.CanOpenDeviceSelector;
+        OpenDeviceSelectorButton.Click += (_, _) =>
+        {
+            try { EqualizerApoManager.OpenDeviceSelector(); }
+            catch { /* UAC cancelled */ }
+        };
+        RefreshApoButton.Click += (_, _) => RefreshApoHealth();
+
+        bool? kot = EqualizerApoManager.IsKotelnikovEnabled();
+        if (kot is not null)
+        {
+            KotelnikovBox.Visibility = Visibility.Visible;
+            KotelnikovBox.IsChecked = kot == true;
+            void ToggleKot(object s, RoutedEventArgs e) => EqualizerApoManager.ToggleKotelnikov();
+            KotelnikovBox.Checked += ToggleKot;
+            KotelnikovBox.Unchecked += ToggleKot;
+        }
+
+        EqChannelBox.SelectedIndex = 0;
+        EqChannelBox.SelectionChanged += (_, _) => LoadEqChannelUi();
+        EqPresetBox.SelectionChanged += (_, _) => OnEqPresetSelected();
+        EqResetButton.Click += (_, _) =>
+        {
+            EqualizerApoManager.ApplyPreset(SelectedEqChannel, "Flat");
+            LoadEqChannelUi();
+        };
+
+        RefreshApoHealth();
+        LoadEqChannelUi();
+    }
+
+    private void RefreshApoHealth()
+    {
+        ApoStatusPanel.Children.Clear();
+        var okBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x22, 0xC5, 0x5E));
+        var badBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xEF, 0x44, 0x44));
+        var mutedBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9A, 0xA0, 0xA6));
+
+        foreach (var ep in EqualizerApoManager.CheckInzoneApoHealth())
+        {
+            var row = new System.Windows.Controls.StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                Margin = new Thickness(0, 2, 0, 2),
+            };
+            row.Children.Add(new System.Windows.Shapes.Ellipse
+            {
+                Width = 9,
+                Height = 9,
+                Fill = !ep.Found ? mutedBrush : ep.Hooked ? okBrush : badBrush,
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            string stateText = !ep.Found
+                ? Strings.Settings_ApoNotFound
+                : ep.Hooked ? Strings.Settings_ApoActive : Strings.Settings_ApoInactive;
+            row.Children.Add(new System.Windows.Controls.TextBlock
+            {
+                Text = $"{ep.Label} — {stateText}",
+                FontSize = 12,
+                Foreground = ep.Hooked ? System.Windows.Media.Brushes.White : mutedBrush,
+            });
+            ApoStatusPanel.Children.Add(row);
+        }
+    }
+
+    private void BuildEqSliders()
+    {
+        EqSlidersGrid.ColumnDefinitions.Clear();
+        EqSlidersGrid.RowDefinitions.Clear();
+        EqSlidersGrid.Children.Clear();
+
+        EqSlidersGrid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+        EqSlidersGrid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        EqSlidersGrid.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
+
+        for (int i = 0; i < 10; i++)
+        {
+            EqSlidersGrid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var valText = new System.Windows.Controls.TextBlock
+            {
+                Text = "0",
+                FontSize = 10,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 4),
+            };
+            System.Windows.Controls.Grid.SetRow(valText, 0);
+            System.Windows.Controls.Grid.SetColumn(valText, i);
+            EqSlidersGrid.Children.Add(valText);
+            _eqValueTexts[i] = valText;
+
+            int band = i;
+            var slider = new System.Windows.Controls.Slider
+            {
+                Orientation = System.Windows.Controls.Orientation.Vertical,
+                Minimum = -12,
+                Maximum = 12,
+                TickFrequency = 0.5,
+                IsSnapToTickEnabled = true,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            };
+            slider.ValueChanged += (_, e) => OnEqSliderChanged(band, e.NewValue);
+            System.Windows.Controls.Grid.SetRow(slider, 1);
+            System.Windows.Controls.Grid.SetColumn(slider, i);
+            EqSlidersGrid.Children.Add(slider);
+            _eqSliders[i] = slider;
+
+            var freqText = new System.Windows.Controls.TextBlock
+            {
+                Text = EqualizerApoManager.FrequencyLabels[i],
+                FontSize = 10,
+                Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x9A, 0xA0, 0xA6)),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                Margin = new Thickness(0, 4, 0, 0),
+            };
+            System.Windows.Controls.Grid.SetRow(freqText, 2);
+            System.Windows.Controls.Grid.SetColumn(freqText, i);
+            EqSlidersGrid.Children.Add(freqText);
+        }
+    }
+
+    private void LoadEqChannelUi()
+    {
+        _loadingEq = true;
+        try
+        {
+            var channel = SelectedEqChannel;
+            bool exists = EqualizerApoManager.EqFileExists(channel);
+            EqPresetBox.IsEnabled = exists;
+            EqResetButton.IsEnabled = exists;
+            EqSlidersGrid.IsEnabled = exists;
+
+            var presets = EqualizerApoManager.GetPresets(channel, includeCustom: true);
+            EqPresetBox.Items.Clear();
+            foreach (var p in presets)
+                EqPresetBox.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = p.Name, Tag = p.Name });
+
+            string activeName = EqualizerApoManager.ReadActivePresetName(channel);
+            EqPresetBox.SelectedItem = EqPresetBox.Items.OfType<System.Windows.Controls.ComboBoxItem>()
+                .FirstOrDefault(x => string.Equals((string?)x.Tag, activeName, StringComparison.OrdinalIgnoreCase))
+                ?? EqPresetBox.Items[0];
+
+            double[] gains = EqualizerApoManager.ReadActiveGains(channel);
+            for (int i = 0; i < 10; i++)
+            {
+                _eqSliders[i].Value = gains[i];
+                _eqValueTexts[i].Text = FormatDb(gains[i]);
+            }
+        }
+        finally
+        {
+            _loadingEq = false;
+        }
+    }
+
+    private void OnEqPresetSelected()
+    {
+        if (_loadingEq) return;
+        if (EqPresetBox.SelectedItem is not System.Windows.Controls.ComboBoxItem item || item.Tag is not string name) return;
+
+        var channel = SelectedEqChannel;
+        EqualizerApoManager.ApplyPreset(channel, name);
+
+        _loadingEq = true;
+        try
+        {
+            double[] gains = EqualizerApoManager.ReadActiveGains(channel);
+            for (int i = 0; i < 10; i++)
+            {
+                _eqSliders[i].Value = gains[i];
+                _eqValueTexts[i].Text = FormatDb(gains[i]);
+            }
+        }
+        finally
+        {
+            _loadingEq = false;
+        }
+    }
+
+    private void OnEqSliderChanged(int band, double value)
+    {
+        _eqValueTexts[band].Text = FormatDb(value);
+        if (_loadingEq) return;
+
+        _loadingEq = true;
+        try
+        {
+            EqPresetBox.SelectedItem = EqPresetBox.Items.OfType<System.Windows.Controls.ComboBoxItem>()
+                .FirstOrDefault(x => string.Equals((string?)x.Tag, "Custom", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            _loadingEq = false;
+        }
+
+        _eqWritePending = true;
+        _eqWriteTimer.Stop();
+        _eqWriteTimer.Start();
+    }
+
+    private void FlushEqWrite()
+    {
+        _eqWriteTimer.Stop();
+        if (!_eqWritePending) return;
+        _eqWritePending = false;
+
+        var gains = new double[10];
+        for (int i = 0; i < 10; i++) gains[i] = _eqSliders[i].Value;
+        EqualizerApoManager.SaveAndApplyCustom(SelectedEqChannel, gains);
+    }
+
+    private static string FormatDb(double value) =>
+        value > 0 ? $"+{value:0.#}" : $"{value:0.#}";
 
     /// <summary>
     /// Draws what the headset now says. A setting this model does not have is not in the list at

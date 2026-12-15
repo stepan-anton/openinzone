@@ -21,31 +21,6 @@ public partial class FlyoutWindow : Window
     private const int AmbientModeOff = 0;
     private const int AmbientModeNoiseCancelling = 1;
     private const int AmbientModeAmbientSound = 2;
-    private const string MicRnnoiseConfigPath = @"C:\Program Files\EqualizerAPO\config\mic_rnnoise.txt";
-    private const string GameEqConfigPath = @"C:\Program Files\EqualizerAPO\config\game_eq.txt";
-    private const string ChatEqConfigPath = @"C:\Program Files\EqualizerAPO\config\chat_eq.txt";
-
-    private sealed record EqPreset(string Name, double PreampDb, string? GraphicEq);
-
-    private static readonly EqPreset[] GameEqPresets =
-    [
-        new("Flat", 0, null),
-        // Exact Sony INZONE H9 II FPS1 curve from INZONE Hub APO profile
-        new("FPS1", -3.0, "31.5 -6; 63 -2; 125 2; 250 3; 500 2; 1000 0; 2000 2; 4000 3; 8000 1; 16000 -2"),
-        new("Bass", -5.0, "31.5 5; 63 5; 125 3; 250 1; 500 0; 1000 0; 2000 1; 4000 2; 8000 2; 16000 2"),
-        new("Music", -3.0, "31.5 3; 63 3; 125 1; 250 0; 500 -1; 1000 0; 2000 1; 4000 2; 8000 3; 16000 2"),
-    ];
-
-    private static readonly EqPreset[] ChatEqPresets =
-    [
-        new("Flat", 0, null),
-        // Clear voice intelligibility for Discord / calls: trim sub-bass rumble, lift 1-4 kHz presence
-        new("Voice", -3.0, "31.5 -4; 63 -3; 125 -1; 250 0; 500 1; 1000 2; 2000 3; 4000 2.5; 8000 1; 16000 0"),
-        // Warm, natural vocal balance for long calls and podcasts
-        new("Warm", -2.5, "31.5 1; 63 2; 125 2; 250 1.5; 500 0; 1000 1; 2000 2; 4000 1.5; 8000 1; 16000 0"),
-        // Same Sony FPS1 curve if listening to games/streams on Chat channel
-        new("FPS1", -3.0, "31.5 -6; 63 -2; 125 2; 250 3; 500 2; 1000 0; 2000 2; 4000 3; 8000 1; 16000 -2"),
-    ];
 
     private static readonly SolidColorBrush IdleBg = Freeze(0x2B, 0x2E, 0x33);
     private static readonly SolidColorBrush IdleBorder = Freeze(0x3A, 0x3D, 0x42);
@@ -98,10 +73,10 @@ public partial class FlyoutWindow : Window
         AmbientButton.Click += (_, _) => SetAmbientMode(AmbientModeAmbientSound);
         AmbientOffButton.Click += (_, _) => SetAmbientMode(AmbientModeOff);
         PinButton.Click += (_, _) => TogglePin();
-        EqButton.Click += (_, _) => CycleEqPreset(GameEqConfigPath, "INZONE H9 II - Game", GameEqPresets, RenderGameEqPreset);
-        ChatEqButton.Click += (_, _) => CycleEqPreset(ChatEqConfigPath, "INZONE H9 II - Chat", ChatEqPresets, RenderChatEqPreset);
+        EqButton.Click += (_, _) => { EqualizerApoManager.CyclePreset(EqChannel.Game); RenderGameEqPreset(); };
+        ChatEqButton.Click += (_, _) => { EqualizerApoManager.CyclePreset(EqChannel.Chat); RenderChatEqPreset(); };
         SidetoneButton.Click += (_, _) => ToggleSidetone();
-        MicNrButton.Click += (_, _) => ToggleMicNoiseSuppression();
+        MicNrButton.Click += (_, _) => { EqualizerApoManager.ToggleMicNr(); RenderMicNoiseSuppression(); };
 
         _headset.StateChanged += OnStateChanged;
         _headset.SettingsReceived += OnSettingsReceived;
@@ -155,38 +130,6 @@ public partial class FlyoutWindow : Window
         StyleModeButton(PinButton, _pinned, AmbientBg, AmbientBorder);
     }
 
-    private void ToggleMicNoiseSuppression()
-    {
-        try
-        {
-            if (!File.Exists(MicRnnoiseConfigPath)) return;
-            string[] lines = File.ReadAllLines(MicRnnoiseConfigPath);
-            bool currentlyEnabled = IsMicNrEnabled(lines);
-            bool nextEnabled = !currentlyEnabled;
-
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string trimmed = lines[i].TrimStart();
-                if (trimmed.StartsWith("VSTPlugin:", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (!nextEnabled) lines[i] = "#" + trimmed;
-                }
-                else if (trimmed.StartsWith("#VSTPlugin:", StringComparison.OrdinalIgnoreCase)
-                         || trimmed.StartsWith("# VSTPlugin:", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (nextEnabled) lines[i] = trimmed.TrimStart('#').TrimStart();
-                }
-            }
-
-            File.WriteAllLines(MicRnnoiseConfigPath, lines);
-            RenderMicNoiseSuppression();
-        }
-        catch
-        {
-            // Ignore write errors if Equalizer APO config is temporarily locked or inaccessible.
-        }
-    }
-
     private void ToggleSidetone()
     {
         if (!_headset.State.Connected) return;
@@ -208,85 +151,25 @@ public partial class FlyoutWindow : Window
         StyleModeButton(SidetoneButton, on, AmbientBg, AmbientBorder);
     }
 
-    private static void CycleEqPreset(string configPath, string deviceName, EqPreset[] presets, Action render)
-    {
-        try
-        {
-            if (!File.Exists(configPath)) return;
-            int current = ReadCurrentEqIndex(configPath, presets);
-            int next = (current + 1) % presets.Length;
-            WriteEqPreset(configPath, deviceName, presets[next]);
-            render();
-        }
-        catch
-        {
-            // Ignore transient Equalizer APO lock.
-        }
-    }
+    private void RenderGameEqPreset() => RenderEqButton(EqButton, EqChannel.Game, "Game EQ");
 
-    private void RenderGameEqPreset()
-    {
-        RenderEqButton(EqButton, GameEqConfigPath, "Game EQ", GameEqPresets);
-    }
+    private void RenderChatEqPreset() => RenderEqButton(ChatEqButton, EqChannel.Chat, "Chat EQ");
 
-    private void RenderChatEqPreset()
+    private void RenderEqButton(System.Windows.Controls.Button button, EqChannel channel, string label)
     {
-        RenderEqButton(ChatEqButton, ChatEqConfigPath, "Chat EQ", ChatEqPresets);
-    }
-
-    private void RenderEqButton(System.Windows.Controls.Button button, string configPath, string label, EqPreset[] presets)
-    {
-        if (!File.Exists(configPath))
+        if (!EqualizerApoManager.EqFileExists(channel))
         {
             button.Visibility = Visibility.Collapsed;
             UpdateQuickRowVisibility();
             return;
         }
 
-        int index = ReadCurrentEqIndex(configPath, presets);
-        var preset = presets[index];
+        string name = EqualizerApoManager.ReadActivePresetName(channel);
+        bool active = !string.Equals(name, "Flat", StringComparison.OrdinalIgnoreCase);
         button.Visibility = Visibility.Visible;
-        button.Content = $"{label}: {preset.Name}";
-        StyleModeButton(button, index > 0, EqBg, EqBorder);
+        button.Content = $"{label}: {name}";
+        StyleModeButton(button, active, EqBg, EqBorder);
         UpdateQuickRowVisibility();
-    }
-
-    private static int ReadCurrentEqIndex(string configPath, EqPreset[] presets)
-    {
-        try
-        {
-            foreach (string line in File.ReadLines(configPath))
-            {
-                string trimmed = line.Trim();
-                if (trimmed.StartsWith("# EQ:", StringComparison.OrdinalIgnoreCase))
-                {
-                    string name = trimmed[5..].Trim();
-                    for (int i = 0; i < presets.Length; i++)
-                        if (string.Equals(presets[i].Name, name, StringComparison.OrdinalIgnoreCase))
-                            return i;
-                }
-            }
-        }
-        catch { /* fall back to Flat */ }
-        return 0;
-    }
-
-    private static void WriteEqPreset(string configPath, string deviceName, EqPreset preset)
-    {
-        var lines = new List<string>
-        {
-            "# Managed by OpenInzone EQ preset toggle",
-            $"# EQ: {preset.Name}",
-            "Stage: post-mix",
-            $"Device: {deviceName}",
-        };
-        if (preset.GraphicEq is not null)
-        {
-            lines.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "Preamp: {0:0.#} dB", preset.PreampDb));
-            lines.Add($"GraphicEQ: {preset.GraphicEq}");
-        }
-        File.WriteAllLines(configPath, lines);
     }
 
     private void UpdateQuickRowVisibility()
@@ -300,32 +183,18 @@ public partial class FlyoutWindow : Window
 
     private void RenderMicNoiseSuppression()
     {
-        if (!File.Exists(MicRnnoiseConfigPath))
+        bool? enabled = EqualizerApoManager.IsMicNrEnabled();
+        if (enabled is null)
         {
             MicNrButton.Visibility = Visibility.Collapsed;
             UpdateQuickRowVisibility();
             return;
         }
 
-        bool enabled = false;
-        try { enabled = IsMicNrEnabled(File.ReadAllLines(MicRnnoiseConfigPath)); }
-        catch { /* fall back to disabled */ }
-
         MicNrButton.Visibility = Visibility.Visible;
-        MicNrButton.Content = enabled ? "Mic NR: ON" : "Mic NR: OFF";
-        StyleModeButton(MicNrButton, enabled, AncBg, AncBorder);
+        MicNrButton.Content = enabled == true ? "Mic NR: ON" : "Mic NR: OFF";
+        StyleModeButton(MicNrButton, enabled == true, AncBg, AncBorder);
         UpdateQuickRowVisibility();
-    }
-
-    private static bool IsMicNrEnabled(string[] lines)
-    {
-        for (int i = 0; i < lines.Length; i++)
-        {
-            string trimmed = lines[i].TrimStart();
-            if (trimmed.StartsWith("VSTPlugin:", StringComparison.OrdinalIgnoreCase))
-                return true;
-        }
-        return false;
     }
 
     private static SolidColorBrush Freeze(byte r, byte g, byte b)
@@ -425,6 +294,19 @@ public partial class FlyoutWindow : Window
         try
         {
             ModelText.Text = state.Connected ? state.Model : Strings.Flyout_NotConnected;
+            if (state.Connected && state.BluetoothOn == true)
+            {
+                bool btConn = state.BluetoothConnected == true;
+                BtBadge.Visibility = Visibility.Visible;
+                BtBadge.Background = btConn ? AmbientBg : IdleBg;
+                BtBadge.BorderBrush = btConn ? AmbientBorder : IdleBorder;
+                BtBadgeText.Foreground = btConn ? ActiveFg : IdleFg;
+                BtBadge.ToolTip = btConn ? Strings.Flyout_BtConnected : Strings.Flyout_BtStandby;
+            }
+            else
+            {
+                BtBadge.Visibility = Visibility.Collapsed;
+            }
 
             VolumeRow.IsEnabled = state.Connected;
             VolumeSlider.Value = state.Volume;
